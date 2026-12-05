@@ -175,25 +175,38 @@
       box-shadow: 0 4px 14px rgba(101, 84, 192, 0.06);
     }
 
-    /* 거래처 내 다중 모델 미니 테이블 */
+    /* 거래처 내 다중 모델 미니 테이블 (아이폰 17 한 줄 정렬 최적화) */
     .store-model-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
-      font-size: 12px;
+      font-size: 11.5px;
     }
     .store-model-table th {
       text-align: left;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--muted);
-      padding: 6px 8px;
+      padding: 6px 3px;
       background: #f8fafd;
       border-bottom: 1px solid var(--line);
     }
+    .store-model-table th:first-child {
+      padding-left: 10px;
+    }
+    .store-model-table th:last-child {
+      padding-right: 10px;
+    }
     .store-model-table td {
-      padding: 8px 8px;
+      padding: 8px 3px;
       border-bottom: 1px solid #f1f4f9;
       vertical-align: middle;
+    }
+    .store-model-table td:first-child {
+      padding-left: 10px;
+    }
+    .store-model-table td:last-child {
+      padding-right: 10px;
     }
     .store-model-table tr:last-child td {
       border-bottom: none;
@@ -371,28 +384,28 @@
       <!-- TAB 1: 실시간 현황                                      -->
       <!-- ======================================================= -->
       <section id="tab-overview" class="tab-panel space-y-3.5">
-        <!-- 1) 메인 무선 전체실적 히어로 카드 (NEW H/S + 중고) -->
-        <div class="card p-4 bg-gradient-to-br from-white via-white to-[#f6f4ff] border-[#ddd6fe]">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold text-[#6554c0]">📱 무선 전체실적 (누적)</span>
-                <span id="heroNewVsUsedRatioBadge" class="badge badge-purple text-[11px]">NEW 0% · 중고 0%</span>
+        <!-- 1) 메인 무선 전체실적 히어로 카드 (아이폰 17 한 줄 정렬 최적화) -->
+        <div class="card p-3.5 bg-gradient-to-br from-white via-white to-[#f6f4ff] border-[#ddd6fe]">
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1 whitespace-nowrap">
+                <span class="text-[11.5px] font-extrabold text-[#6554c0] tracking-tight whitespace-nowrap">📱 무선 전체실적 (누적)</span>
+                <span id="heroNewVsUsedRatioBadge" class="badge badge-purple text-[10px] px-1.5 py-0.5 whitespace-nowrap">NEW 0% · 중고 0%</span>
               </div>
-              <div class="mt-1.5 flex items-baseline gap-1.5">
-                <span id="kpiTotalWireless" class="text-[36px] leading-none font-extrabold tracking-tight text-[#162237]">0</span>
-                <span class="text-base font-bold text-[#728097]">건</span>
+              <div class="mt-1.5 flex items-baseline gap-1">
+                <span id="kpiTotalWireless" class="text-[34px] leading-none font-extrabold tracking-tight text-[#162237]">0</span>
+                <span class="text-sm font-bold text-[#728097]">건</span>
               </div>
             </div>
-            <div class="text-right space-y-1">
-              <div class="inline-flex items-center gap-1.5 bg-white border border-[#e5eaf2] rounded-xl px-2.5 py-1">
-                <span class="text-[11px] font-bold text-[#728097]">NEW H/S</span>
-                <span id="kpiHeroNewHs" class="text-xs font-extrabold text-[#6554c0]">0건</span>
+            <div class="text-right space-y-1 flex-shrink-0">
+              <div class="inline-flex items-center gap-1 bg-white border border-[#e5eaf2] rounded-xl px-2 py-1 whitespace-nowrap">
+                <span class="text-[10.5px] font-bold text-[#728097] whitespace-nowrap">NEW H/S</span>
+                <span id="kpiHeroNewHs" class="text-[11.5px] font-extrabold text-[#6554c0] whitespace-nowrap">0건</span>
               </div>
               <div class="block">
-                <div class="inline-flex items-center gap-1.5 bg-white border border-[#e5eaf2] rounded-xl px-2.5 py-1">
-                  <span class="text-[11px] font-bold text-[#728097]">중고</span>
-                  <span id="kpiHeroUsed" class="text-xs font-extrabold text-[#d77922]">0건</span>
+                <div class="inline-flex items-center gap-1 bg-white border border-[#e5eaf2] rounded-xl px-2 py-1 whitespace-nowrap">
+                  <span class="text-[10.5px] font-bold text-[#728097] whitespace-nowrap">중고</span>
+                  <span id="kpiHeroUsed" class="text-[11.5px] font-extrabold text-[#d77922] whitespace-nowrap">0건</span>
                 </div>
               </div>
             </div>
@@ -450,14 +463,14 @@
           </div>
         </div>
 
-        <!-- 4) 대표모델 판매순위 TOP 리스트 (색상 제외, 순수 모델명 기준 합산) -->
+        <!-- 4) 대표모델 판매순위 TOP 7 리스트 (색상 제외, 순수 모델명 기준 합산) -->
         <div class="card p-4">
           <div class="flex items-center justify-between mb-3">
             <div>
-              <h2 class="text-[14.5px] font-extrabold text-[#162237]">📱 대표모델 판매순위 TOP</h2>
-              <p class="text-[11px] text-[#728097]">색상 구분 없이 순수 모델명 기준 합산 순위</p>
+              <h2 class="text-[14.5px] font-extrabold text-[#162237]">📱 대표모델 판매순위 TOP 7</h2>
+              <p class="text-[11px] text-[#728097]">색상 구분 없이 순수 모델명 기준 상위 7개 순위</p>
             </div>
-            <span class="badge badge-purple text-[11px]">모델기준</span>
+            <span class="badge badge-purple text-[11px]">TOP 7</span>
           </div>
           <div id="overviewModelRankList" class="space-y-2.5">
             <!-- JS 동적 렌더링 -->
@@ -920,7 +933,7 @@
         `;
       }).join('');
 
-      // 4) 대표모델 판매순위 TOP (색상 괄호 제거 후 순수 모델명 기준으로만 합산)
+      // 4) 대표모델 판매순위 TOP 7 (색상 괄호 제거 후 순수 모델명 기준으로 상위 7개만 합산)
       const modelMap = {};
       records.forEach(r => {
         const sales = getRecordWireless(r);
@@ -930,7 +943,10 @@
         if (!modelMap[baseModel]) modelMap[baseModel] = { model: baseModel, sales: 0 };
         modelMap[baseModel].sales += sales;
       });
-      const sortedModels = Object.values(modelMap).filter(m => m.sales > 0).sort((a, b) => b.sales - a.sales);
+      const sortedModels = Object.values(modelMap)
+        .filter(m => m.sales > 0)
+        .sort((a, b) => b.sales - a.sales)
+        .slice(0, 7);
       const maxModelSales = sortedModels[0]?.sales || 1;
 
       document.getElementById('overviewModelRankList').innerHTML = sortedModels.map((m, idx) => {
@@ -1229,15 +1245,15 @@
 
           let stockBadge = '';
           if (stock === null || stock === undefined) {
-            stockBadge = `<span class="badge badge-slate text-[10.5px]">거래처 전체 ${g.minStock === Infinity ? 0 : g.minStock}대</span>`;
+            stockBadge = `<span class="badge badge-slate text-[10px] px-1.5">전체 ${g.minStock === Infinity ? 0 : g.minStock}대</span>`;
           } else if (stock === 0) {
-            stockBadge = `<span class="badge badge-red text-[10.5px]">🚨 0대</span>`;
+            stockBadge = `<span class="badge badge-red text-[10px] px-1.5">🚨 0대</span>`;
           } else if (stock <= 2) {
-            stockBadge = `<span class="badge badge-red text-[10.5px]">⚠️ ${stock}대</span>`;
+            stockBadge = `<span class="badge badge-red text-[10px] px-1.5">⚠️ ${stock}대</span>`;
           } else if (stock <= 5) {
-            stockBadge = `<span class="badge badge-orange text-[10.5px]">주의 ${stock}대</span>`;
+            stockBadge = `<span class="badge badge-orange text-[10px] px-1.5">주의 ${stock}대</span>`;
           } else {
-            stockBadge = `<span class="badge badge-slate text-[10.5px]">${stock}대</span>`;
+            stockBadge = `<span class="badge badge-slate text-[10px] px-1.5">${stock}대</span>`;
           }
 
           const detailParts = OPENING_TYPES.map(t => {
@@ -1245,11 +1261,15 @@
             return val > 0 ? `${t.label}${val}` : '';
           }).filter(Boolean).join('·');
 
+          const subLabel = item.model === '유선'
+            ? `초고속 ${wr}건`
+            : (detailParts || (wr > 0 ? `초고속 ${wr}건` : '무선 0건'));
+
           return `
             <tr>
-              <td>
-                <div class="font-extrabold text-[#162237] text-[12.5px] leading-snug">${item.model}</div>
-                <div class="text-[10.5px] text-[#728097] mt-0.5">${detailParts || '무선 0건'}</div>
+              <td class="min-w-0">
+                <div class="font-extrabold text-[#162237] text-[11.5px] leading-snug truncate" title="${item.model}">${item.model}</div>
+                <div class="text-[10px] text-[#728097] mt-0.5 truncate">${subLabel}</div>
               </td>
               <td class="text-center font-extrabold text-[#6554c0]">${newCount}</td>
               <td class="text-center font-extrabold text-[#078b83]">${mnpCount}</td>
@@ -1265,27 +1285,36 @@
 
         return `
           <div class="card overflow-hidden ${cardBorder}">
-            <div class="px-3.5 py-2.5 bg-[#f8fafd] border-b border-[#e5eaf2] flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[14px] font-extrabold text-[#162237]">${g.store}</span>
-                  <span class="badge badge-purple text-[10.5px]">${g.salesperson}</span>
-                  ${visibleItems.length > 1 ? `<span class="badge badge-slate text-[10px]">${visibleItems.length}개 모델</span>` : ''}
+            <div class="px-3 py-2.5 bg-[#f8fafd] border-b border-[#e5eaf2] space-y-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[13px] font-extrabold text-[#162237] truncate min-w-0" title="${g.store}">${g.store}</span>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                  <span class="badge badge-purple text-[10px] px-1.5 py-0.5">${g.salesperson}</span>
+                  ${visibleItems.length > 1 ? `<span class="badge badge-slate text-[10px] px-1.5 py-0.5">${visibleItems.length}개 모델</span>` : ''}
                 </div>
               </div>
-              <div class="text-right flex-shrink-0 text-[11px] font-extrabold text-[#162237]">
-                <span class="text-[#6554c0]">신규 ${g.totalNew}</span> ·
-                <span class="text-[#078b83]">MNP ${g.totalMnp}</span> ·
-                <span class="text-[#2563eb]">기변 ${g.totalChange}</span> ·
-                <span class="text-[#d77922]">중고 ${g.totalUsed}</span> ·
+              <div class="flex items-center justify-end text-[10.5px] font-extrabold text-[#162237] whitespace-nowrap">
+                <span class="text-[#6554c0]">신규 ${g.totalNew}</span>&nbsp;·&nbsp;
+                <span class="text-[#078b83]">MNP ${g.totalMnp}</span>&nbsp;·&nbsp;
+                <span class="text-[#2563eb]">기변 ${g.totalChange}</span>&nbsp;·&nbsp;
+                <span class="text-[#d77922]">중고 ${g.totalUsed}</span>&nbsp;·&nbsp;
                 <span class="text-[#078b83]">초고속 ${g.totalWire}</span>
               </div>
             </div>
 
             <table class="store-model-table">
+              <colgroup>
+                <col style="width: 39%;" />
+                <col style="width: 8%;" />
+                <col style="width: 9%;" />
+                <col style="width: 8%;" />
+                <col style="width: 8%;" />
+                <col style="width: 11%;" />
+                <col style="width: 17%;" />
+              </colgroup>
               <thead>
                 <tr>
-                  <th>판매모델 (색상/용량)</th>
+                  <th class="truncate">판매모델 (색상/용량)</th>
                   <th class="text-center whitespace-nowrap">신규</th>
                   <th class="text-center whitespace-nowrap">MNP</th>
                   <th class="text-center whitespace-nowrap">기변</th>
@@ -1826,3 +1855,4 @@
   </script>
 </body>
 </html>
+```[cite: 10]
