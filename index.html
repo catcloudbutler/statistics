@@ -420,13 +420,15 @@
           </div>
         </div>
 
-        <!-- 2) 하단 2열 컴팩트 KPI 카드: 인터넷 (인터넷 단독) & IPTV (IPTV 단독) -->
+        <!-- 2) 하단 2열 KPI: 인터넷 전체 + 동판/단품, IPTV 동판 TV -->
         <div class="grid grid-cols-2 gap-2.5">
-          <!-- 인터넷 단독 -->
-          <div class="card p-3.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[12.5px] font-extrabold text-[#078b83]">🌐 인터넷</span>
-              <span class="badge badge-teal text-[10.5px] whitespace-nowrap">인터넷동판 <b id="kpiInternetDongpan">0건</b> · 인터넷단품 <b id="kpiInternetSingle">0건</b></span>
+          <div class="card p-3.5 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <span class="shrink-0 whitespace-nowrap text-[12.5px] font-extrabold text-[#078b83]">🌐 인터넷</span>
+              <div class="flex min-w-0 flex-col items-end gap-1">
+                <span class="badge badge-teal text-[10.5px] whitespace-nowrap">동판 <b id="kpiInternetDongpan">0건</b></span>
+                <span class="badge badge-teal text-[10.5px] whitespace-nowrap">단품 <b id="kpiInternetSingle">0건</b></span>
+              </div>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
               <span id="kpiTotalInternet" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
@@ -434,10 +436,10 @@
             </div>
           </div>
 
-          <!-- IPTV 단독 -->
-          <div class="card p-3.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[12.5px] font-extrabold text-[#d77922]">📺 IPTV</span>
+          <div class="card p-3.5 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <span class="shrink-0 whitespace-nowrap text-[12.5px] font-extrabold text-[#d77922]">📺 IPTV</span>
+              <span class="badge text-[10.5px] whitespace-nowrap" style="background:#fff3e7;color:#b96a1b;">동판 TV <b id="kpiTvDongpan">0건</b></span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
               <span id="kpiTotalTv" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
@@ -880,7 +882,7 @@
     function renderOverviewTab() {
       const records = state.records;
 
-      let totalNewHs = 0, totalUsed = 0, totalInternet = 0, totalTv = 0;
+      let totalNewHs = 0, totalUsed = 0, totalInternet = 0, totalTvDongpan = 0;
       let totalInternetDongpan = 0, totalInternetSingle = 0;
       const typeTotals = { 신규: 0, MNP: 0, 기변: 0, 중고신규: 0, 중고MNP: 0, 중고기변: 0 };
 
@@ -890,7 +892,7 @@
         totalInternet += (r.internet || 0);
         totalInternetDongpan += (r.internetDongpan || 0);
         totalInternetSingle += (r.internetSingle || 0);
-        totalTv += (r.tv || 0);
+        totalTvDongpan += (r.tvDongpan || 0);
         OPENING_TYPES.forEach(t => { typeTotals[t.key] += (r[t.key] || 0); });
       });
 
@@ -911,7 +913,8 @@
       document.getElementById('kpiTotalInternet').textContent = totalInternet.toLocaleString();
       document.getElementById('kpiInternetDongpan').textContent = `${totalInternetDongpan.toLocaleString()}건`;
       document.getElementById('kpiInternetSingle').textContent = `${totalInternetSingle.toLocaleString()}건`;
-      document.getElementById('kpiTotalTv').textContent = totalTv.toLocaleString();
+      document.getElementById('kpiTvDongpan').textContent = `${totalTvDongpan.toLocaleString()}건`;
+      document.getElementById('kpiTotalTv').textContent = totalTvDongpan.toLocaleString();
 
       // 3) 6대 개통유형 분포
       document.getElementById('newVsUsedSummary').textContent = `NEW H/S ${totalNewHs}건 · 중고 ${totalUsed}건`;
@@ -1582,7 +1585,7 @@
             modelKey,
             신규: 0, MNP: 0, 기변: 0,
             중고신규: 0, 중고MNP: 0, 중고기변: 0,
-            internet: 0, tv: 0,
+            internet: 0, tv: 0, tvDongpan: 0,
             internetDongpan: 0, internetSingle: 0,
             stock: modelKey ? (modelStocks.get(pairKey(sp, modelKey)) || 0) : 0,
             storeStock: 0
@@ -1632,7 +1635,10 @@
           if (dongpanFlag === 'Y') record.internetDongpan += 1;
           else record.internetSingle += 1;
         }
-        if (type === 'IPTV') record.tv += 1;
+        if (type === 'IPTV') {
+          record.tv += 1;
+          if (dongpanFlag === 'Y') record.tvDongpan += 1;
+        }
       }
 
       // 모델별 재고를 담당자+AH 모델명 기준으로 각 판매 레코드에 연결
