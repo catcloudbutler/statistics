@@ -766,6 +766,16 @@
     ];
 
     /**
+     * 1-1. 마기팀 판매건 (무선/유선)
+     *      - 전체 실적(실시간 현황 KPI, 대표모델 순위 등)에는 합산
+     *      - 영업사원별 판매순위 / 사원별 비교 화면에는 표시하지 않음
+     *      (담당 값에 '마기'가 들어가 있으면 마기팀으로 처리: 예) 마기팀, 마기 팀)
+     */
+    function isMagiTeam(name) {
+      return String(name ?? '').replace(/\s/g, '').includes('마기');
+    }
+
+    /**
      * 2. 개통유형 상수 정의 (NEW H/S vs 중고 구분)
      */
     const OPENING_TYPES = [
@@ -872,7 +882,7 @@
       document.getElementById('lastRawTimestampText').textContent = state.lastRawUploadedAt;
 
       const uniqueStores = new Set(state.records.map(r => `${r.salesperson}__${r.store}`)).size;
-      const spSet = new Set([...TEAM_SALESPERSONS, ...state.records.map(r => r.salesperson)]);
+      const spSet = new Set([...TEAM_SALESPERSONS, ...state.records.map(r => r.salesperson).filter(n => !isMagiTeam(n))]);
       document.getElementById('totalStoreSummaryMini').textContent = `거래처 ${uniqueStores}곳 · 영업사원 ${spSet.size}명`;
     }
 
@@ -1365,6 +1375,8 @@
         modelsAgg[baseModel].sales += s;
         OPENING_TYPES.forEach(t => { modelsAgg[baseModel].types[t.key] += (r[t.key] || 0); });
 
+        // 마기팀은 모델별 판매 합계에는 포함하되, 취급 영업사원 목록에는 표시하지 않음
+        if (isMagiTeam(r.salesperson)) return;
         if (!modelsAgg[baseModel].spHoldings[r.salesperson]) {
           modelsAgg[baseModel].spHoldings[r.salesperson] = {
             salesperson: r.salesperson,
@@ -1560,6 +1572,7 @@
       const validTypes = new Set(['신규', 'MNP', '기변', '중고신규', '중고MNP', '중고기변']);
       const usedTypes = new Set(['중고신규', '중고MNP', '중고기변']);
       const teamSet = new Set(TEAM_SALESPERSONS);
+      const isCountedSp = (sp) => teamSet.has(sp) || isMagiTeam(sp); // 마기팀은 전체 실적 합산용으로 포함
 
       // 재고 시트: G열 담당자 + N열 모델명 기준으로 R열 합계
       const stockRows = readRows('재고');
@@ -1569,7 +1582,7 @@
         const model = clean(row[13]);   // N
         const qty = num(row[17]);       // R
         if (!sp || !model || sp === '#N/A' || model === '#N/A') continue;
-        if (!teamSet.has(sp)) continue;
+        if (!isCountedSp(sp)) continue;
         const key = pairKey(sp, model);
         modelStocks.set(key, (modelStocks.get(key) || 0) + qty);
       }
@@ -1608,7 +1621,7 @@
         const sourceModel = clean(row[33]);     // AH
         const legacyModel = clean(row[15]);     // P: 중고가입/허수 판별에만 사용
         const color = clean(row[34]);            // AI
-        if (!teamSet.has(sp) || !store || store === '#N/A') continue;
+        if (!isCountedSp(sp) || !store || store === '#N/A') continue;
 
         // P열 모델이 허수이고 실적인정이 중고 유형이면 모델 대신 '중고가입'으로 표기
         const isUsedPlaceholder = usedTypes.has(type) && legacyModel === '허수';
@@ -1627,7 +1640,7 @@
         const store = clean(row[1]); // B
         const type = clean(row[3]);  // D
         const dongpanFlag = clean(row[24]).toUpperCase(); // Y: 'Y'이면 동판, 그 외는 단품
-        if (!teamSet.has(sp) || !store || store === '#N/A') continue;
+        if (!isCountedSp(sp) || !store || store === '#N/A') continue;
         if (type !== '초고속' && type !== 'IPTV') continue;
         const record = getRecord(sp, store, '유선', '', '');
         if (type === '초고속') {
