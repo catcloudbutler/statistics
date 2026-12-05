@@ -1555,7 +1555,7 @@
      * 11-1. 3개 시트 원본 엑셀 파싱
      * 실시간: A(도매/소매), I(실적인정), L(거래처), O(담당), AH(판매모델), AI(색상)
      * 유선: A(담당), B(거래처), D(구분: 초고속/IPTV)
-     * 재고: G(영업담당), N(모델명), R(합계)
+     * 재고: G(영업담당), J(거래처), M(모델명), P(색상), Q(합계)
      */
     function parseWorkbookToRecords(workbook) {
       const readRows = (sheetName) => {
@@ -1576,15 +1576,13 @@
       const teamSet = new Set(TEAM_SALESPERSONS);
       const isCountedSp = (sp) => teamSet.has(sp) || isMagiTeam(sp); // 마기팀은 전체 실적 합산용으로 포함
 
-      // 재고 시트: 영업담당(G) + 거래처(J) + 모델명(N) + 색상 기준으로 R열 합계
-      //  - 열 번호는 0부터 시작 (G=6, J=9, N=13, R=17)
-      //  - 색상 열은 재고 시트 제목(상단 5행)에서 '색상/컬러'를 자동으로 찾습니다.
-      //    자동으로 못 찾으면 아래 STOCK_COLOR_COL에 열 번호를 직접 넣어주세요. (예: O열 = 14)
+      // 재고 시트: 영업담당(G) + 거래처(J) + 모델명(M) + 색상(P) 기준으로 Q열 합계
+      //  - 열 번호는 0부터 시작 (G=6, J=9, M=12, P=15, Q=16)
       const STOCK_SP_COL = 6;
       const STOCK_STORE_COL = 9;
-      const STOCK_MODEL_COL = 13;
-      const STOCK_QTY_COL = 17;
-      const STOCK_COLOR_COL = null;
+      const STOCK_MODEL_COL = 12;
+      const STOCK_QTY_COL = 16;
+      const STOCK_COLOR_COL = 15;
       const stockRows = readRows('재고');
       let stockColorCol = STOCK_COLOR_COL;
       if (stockColorCol === null) {
