@@ -420,25 +420,27 @@
           </div>
         </div>
 
-        <!-- 2) 하단 2열 컴팩트 KPI 카드: 인터넷 (인터넷 단독) & IPTV (IPTV 단독) -->
+        <!-- 2) 하단 2열 컴팩트 KPI 카드: 인터넷 (동판/단품 구분) & IPTV (우측 라벨 제거) -->
         <div class="grid grid-cols-2 gap-2.5">
-          <!-- 인터넷 단독 -->
+          <!-- 인터넷 (유선시트 Y열 기준: Y=동판 / 그 외=단품) -->
           <div class="card p-3.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[12.5px] font-extrabold text-[#078b83]">🌐 인터넷</span>
-              <span class="badge badge-teal text-[10.5px]">인터넷 단독</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[12.5px] font-extrabold text-[#078b83] whitespace-nowrap">🌐 인터넷</span>
+              <span id="internetBreakdownBadge" class="badge badge-teal text-[10px] px-1.5 py-0.5 whitespace-nowrap">동판 0 · 단품 0</span>
             </div>
-            <div class="mt-2 flex items-baseline gap-1">
-              <span id="kpiTotalInternet" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
-              <span class="text-xs font-bold text-[#728097]">건</span>
+            <div class="mt-2 flex items-baseline justify-between gap-1">
+              <div class="flex items-baseline gap-1">
+                <span id="kpiTotalInternet" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
+                <span class="text-xs font-bold text-[#728097]">건</span>
+              </div>
+              <span id="internetBreakdownDetail" class="text-[10px] font-bold text-[#728097] whitespace-nowrap">동판 0건 / 단품 0건</span>
             </div>
           </div>
 
-          <!-- IPTV 단독 -->
+          <!-- IPTV (우측 라벨 없음) -->
           <div class="card p-3.5">
             <div class="flex items-center justify-between">
-              <span class="text-[12.5px] font-extrabold text-[#d77922]">📺 IPTV</span>
-              <span class="badge badge-orange text-[10.5px]">IPTV 단독</span>
+              <span class="text-[12.5px] font-extrabold text-[#d77922] whitespace-nowrap">📺 IPTV</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
               <span id="kpiTotalTv" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
@@ -781,39 +783,39 @@
      */
     const INITIAL_RECORDS = [
       // 강창규
-      { salesperson: '강창규', region: '광장1권역', store: '광장직영본점', model: '갤럭시 S26 울트라 512G (화이트)', 신규: 4, MNP: 7, 기변: 6, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 6, tv: 5, stock: 11 },
-      { salesperson: '강창규', region: '광장1권역', store: '광장직영본점', model: '아이폰 18 프로 256G (검정)', 신규: 3, MNP: 5, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, tv: 2, stock: 2 },
-      { salesperson: '강창규', region: '광장1권역', store: '구의역중앙점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 3, 중고MNP: 4, 중고기변: 2, internet: 2, tv: 1, stock: 20 },
+      { salesperson: '강창규', region: '광장1권역', store: '광장직영본점', model: '갤럭시 S26 울트라 512G (화이트)', 신규: 4, MNP: 7, 기변: 6, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 6, internetDongpan: 4, internetDanpum: 2, tv: 5, stock: 11 },
+      { salesperson: '강창규', region: '광장1권역', store: '광장직영본점', model: '아이폰 18 프로 256G (검정)', 신규: 3, MNP: 5, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, internetDongpan: 2, internetDanpum: 1, tv: 2, stock: 2 },
+      { salesperson: '강창규', region: '광장1권역', store: '구의역중앙점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 3, 중고MNP: 4, 중고기변: 2, internet: 2, internetDongpan: 1, internetDanpum: 1, tv: 1, stock: 20 },
 
       // 김경호
-      { salesperson: '김경호', region: '광장2권역', store: '건대입구로데오점', model: '아이폰 18 프로 256G (검정)', 신규: 5, MNP: 8, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 5, tv: 4, stock: 8 },
-      { salesperson: '김경호', region: '광장2권역', store: '건대입구로데오점', model: '갤럭시 Z 플립7 256G (민트)', 신규: 2, MNP: 3, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 2, tv: 1, stock: 0 },
-      { salesperson: '김경호', region: '광장2권역', store: '자양사거리점', model: '갤럭시 S26 256G (실버)', 신규: 3, MNP: 4, 기변: 5, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, tv: 3, stock: 14 },
+      { salesperson: '김경호', region: '광장2권역', store: '건대입구로데오점', model: '아이폰 18 프로 256G (검정)', 신규: 5, MNP: 8, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 5, internetDongpan: 3, internetDanpum: 2, tv: 4, stock: 8 },
+      { salesperson: '김경호', region: '광장2권역', store: '건대입구로데오점', model: '갤럭시 Z 플립7 256G (민트)', 신규: 2, MNP: 3, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 2, internetDongpan: 1, internetDanpum: 1, tv: 1, stock: 0 },
+      { salesperson: '김경호', region: '광장2권역', store: '자양사거리점', model: '갤럭시 S26 256G (실버)', 신규: 3, MNP: 4, 기변: 5, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, internetDongpan: 2, internetDanpum: 1, tv: 3, stock: 14 },
 
       // 김아람
-      { salesperson: '김아람', region: '강변/천호권', store: '강변테크노마트점', model: '갤럭시 S26 울트라 512G (티타늄)', 신규: 3, MNP: 6, 기변: 6, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 5, tv: 4, stock: 9 },
-      { salesperson: '김아람', region: '강변/천호권', store: '강변테크노마트점', model: '아이폰 18 128G (화이트)', 신규: 4, MNP: 4, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, tv: 2, stock: 2 },
-      { salesperson: '김아람', region: '강변/천호권', store: '천호현대백화점앞점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 2, 중고MNP: 3, 중고기변: 2, internet: 1, tv: 1, stock: 15 },
+      { salesperson: '김아람', region: '강변/천호권', store: '강변테크노마트점', model: '갤럭시 S26 울트라 512G (티타늄)', 신규: 3, MNP: 6, 기변: 6, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 5, internetDongpan: 3, internetDanpum: 2, tv: 4, stock: 9 },
+      { salesperson: '김아람', region: '강변/천호권', store: '강변테크노마트점', model: '아이폰 18 128G (화이트)', 신규: 4, MNP: 4, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, internetDongpan: 2, internetDanpum: 1, tv: 2, stock: 2 },
+      { salesperson: '김아람', region: '강변/천호권', store: '천호현대백화점앞점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 2, 중고MNP: 3, 중고기변: 2, internet: 1, internetDongpan: 0, internetDanpum: 1, tv: 1, stock: 15 },
 
       // 김요한
-      { salesperson: '김요한', region: '성수/왕십리권', store: '성수연무장길점', model: '아이폰 18 프로 256G (실버)', 신규: 4, MNP: 6, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, tv: 3, stock: 6 },
-      { salesperson: '김요한', region: '성수/왕십리권', store: '성수연무장길점', model: '아이폰 18 128G (블랙)', 신규: 3, MNP: 4, 기변: 2, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 2, tv: 1, stock: 7 },
-      { salesperson: '김요한', region: '성수/왕십리권', store: '왕십리역사점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 4, 중고MNP: 5, 중고기변: 3, internet: 2, tv: 2, stock: 22 },
+      { salesperson: '김요한', region: '성수/왕십리권', store: '성수연무장길점', model: '아이폰 18 프로 256G (실버)', 신규: 4, MNP: 6, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, internetDongpan: 2, internetDanpum: 2, tv: 3, stock: 6 },
+      { salesperson: '김요한', region: '성수/왕십리권', store: '성수연무장길점', model: '아이폰 18 128G (블랙)', 신규: 3, MNP: 4, 기변: 2, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 2, internetDongpan: 1, internetDanpum: 1, tv: 1, stock: 7 },
+      { salesperson: '김요한', region: '성수/왕십리권', store: '왕십리역사점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 4, 중고MNP: 5, 중고기변: 3, internet: 2, internetDongpan: 1, internetDanpum: 1, tv: 2, stock: 22 },
 
       // 박인규
-      { salesperson: '박인규', region: '군자/중곡권', store: '군자역사거리점', model: '갤럭시 S26 256G (블랙)', 신규: 4, MNP: 5, 기변: 5, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 5, tv: 4, stock: 11 },
-      { salesperson: '박인규', region: '군자/중곡권', store: '군자역사거리점', model: '갤럭시 S26 울트라 512G (화이트)', 신규: 2, MNP: 4, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, tv: 3, stock: 2 },
-      { salesperson: '박인규', region: '군자/중곡권', store: '아차산역점', model: '갤럭시 A56 5G (블랙)', 신규: 3, MNP: 2, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, tv: 2, stock: 18 },
+      { salesperson: '박인규', region: '군자/중곡권', store: '군자역사거리점', model: '갤럭시 S26 256G (블랙)', 신규: 4, MNP: 5, 기변: 5, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 5, internetDongpan: 3, internetDanpum: 2, tv: 4, stock: 11 },
+      { salesperson: '박인규', region: '군자/중곡권', store: '군자역사거리점', model: '갤럭시 S26 울트라 512G (화이트)', 신규: 2, MNP: 4, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, internetDongpan: 2, internetDanpum: 2, tv: 3, stock: 2 },
+      { salesperson: '박인규', region: '군자/중곡권', store: '아차산역점', model: '갤럭시 A56 5G (블랙)', 신규: 3, MNP: 2, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, internetDongpan: 2, internetDanpum: 1, tv: 2, stock: 18 },
 
       // 유승현
-      { salesperson: '유승현', region: '잠실/송파권', store: '잠실새내역점', model: '갤럭시 S26 256G (실버)', 신규: 3, MNP: 6, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, tv: 3, stock: 9 },
-      { salesperson: '유승현', region: '잠실/송파권', store: '잠실새내역점', model: '갤럭시 Z 플립7 256G (크림)', 신규: 3, MNP: 4, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, tv: 3, stock: 1 },
-      { salesperson: '유승현', region: '잠실/송파권', store: '석촌호수점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 3, 중고MNP: 3, 중고기변: 2, internet: 2, tv: 1, stock: 16 },
+      { salesperson: '유승현', region: '잠실/송파권', store: '잠실새내역점', model: '갤럭시 S26 256G (실버)', 신규: 3, MNP: 6, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, internetDongpan: 2, internetDanpum: 2, tv: 3, stock: 9 },
+      { salesperson: '유승현', region: '잠실/송파권', store: '잠실새내역점', model: '갤럭시 Z 플립7 256G (크림)', 신규: 3, MNP: 4, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 3, internetDongpan: 2, internetDanpum: 1, tv: 3, stock: 1 },
+      { salesperson: '유승현', region: '잠실/송파권', store: '석촌호수점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 3, 중고MNP: 3, 중고기변: 2, internet: 2, internetDongpan: 1, internetDanpum: 1, tv: 1, stock: 16 },
 
       // 이근용
-      { salesperson: '이근용', region: '화양/어린이대공원권', store: '어린이대공원역점', model: '갤럭시 A56 5G (화이트)', 신규: 4, MNP: 5, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, tv: 3, stock: 12 },
-      { salesperson: '이근용', region: '화양/어린이대공원권', store: '어린이대공원역점', model: '갤럭시 S26 256G (화이트)', 신규: 2, MNP: 4, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 2, tv: 2, stock: 2 },
-      { salesperson: '이근용', region: '화양/어린이대공원권', store: '화양사거리점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 2, 중고MNP: 3, 중고기변: 2, internet: 2, tv: 1, stock: 14 }
+      { salesperson: '이근용', region: '화양/어린이대공원권', store: '어린이대공원역점', model: '갤럭시 A56 5G (화이트)', 신규: 4, MNP: 5, 기변: 4, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 4, internetDongpan: 2, internetDanpum: 2, tv: 3, stock: 12 },
+      { salesperson: '이근용', region: '화양/어린이대공원권', store: '어린이대공원역점', model: '갤럭시 S26 256G (화이트)', 신규: 2, MNP: 4, 기변: 3, 중고신규: 0, 중고MNP: 0, 중고기변: 0, internet: 2, internetDongpan: 1, internetDanpum: 1, tv: 2, stock: 2 },
+      { salesperson: '이근용', region: '화양/어린이대공원권', store: '화양사거리점', model: '중고/자급제 유심단독', 신규: 0, MNP: 0, 기변: 0, 중고신규: 2, 중고MNP: 3, 중고기변: 2, internet: 2, internetDongpan: 1, internetDanpum: 1, tv: 1, stock: 14 }
     ];
 
     // 전역 앱 상태
@@ -881,13 +883,18 @@
     function renderOverviewTab() {
       const records = state.records;
 
-      let totalNewHs = 0, totalUsed = 0, totalInternet = 0, totalTv = 0;
+      let totalNewHs = 0, totalUsed = 0, totalInternet = 0, totalInternetDongpan = 0, totalInternetDanpum = 0, totalTv = 0;
       const typeTotals = { 신규: 0, MNP: 0, 기변: 0, 중고신규: 0, 중고MNP: 0, 중고기변: 0 };
 
       records.forEach(r => {
         totalNewHs += getRecordNewHs(r);
         totalUsed += getRecordUsed(r);
-        totalInternet += (r.internet || 0);
+        const inet = (r.internet || 0);
+        const dongpan = (r.internetDongpan || 0);
+        const danpum = (r.internetDanpum !== undefined) ? r.internetDanpum : Math.max(0, inet - dongpan);
+        totalInternet += inet;
+        totalInternetDongpan += dongpan;
+        totalInternetDanpum += danpum;
         totalTv += (r.tv || 0);
         OPENING_TYPES.forEach(t => { typeTotals[t.key] += (r[t.key] || 0); });
       });
@@ -905,8 +912,10 @@
       document.getElementById('heroNewBar').style.width = `${newPct}%`;
       document.getElementById('heroUsedBar').style.width = `${usedPct}%`;
 
-      // 2) 인터넷 단독 & IPTV 단독 카드
+      // 2) 인터넷 (동판/단품 구분) & IPTV 카드
       document.getElementById('kpiTotalInternet').textContent = totalInternet.toLocaleString();
+      document.getElementById('internetBreakdownBadge').textContent = `동판 ${totalInternetDongpan} · 단품 ${totalInternetDanpum}`;
+      document.getElementById('internetBreakdownDetail').textContent = `동판 ${totalInternetDongpan}건 / 단품 ${totalInternetDanpum}건`;
       document.getElementById('kpiTotalTv').textContent = totalTv.toLocaleString();
 
       // 3) 6대 개통유형 분포
@@ -954,7 +963,7 @@
         const barPct = Math.round((m.sales / maxModelSales) * 100);
         const sharePct = totalWireless > 0 ? ((m.sales / totalWireless) * 100).toFixed(1) : '0.0';
         return `
-          <div class="p-3 rounded-xl bg-[#f8fafd] border border-[#e5eaf2] active:scale-[0.99] transition cursor-pointer" onclick="jumpToModelTab('${m.model.replace(/'/g, "\\'")}')">
+          <div class="p-3 rounded-xl bg-[#f8fafd] border border-[#e5eaf2] active:scale-[0.99] transition cursor-pointer" onclick="jumpToModelTab('${m.model.replace(/'/g, "\'")}')">
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="rank-badge ${rankClass}">${idx + 1}</span>
@@ -993,7 +1002,7 @@
         const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-etc';
         const barPct = Math.round((sp.wireless / maxSpSales) * 100);
         return `
-          <div class="p-3 rounded-xl bg-[#f8fafd] border border-[#e5eaf2] active:scale-[0.99] transition cursor-pointer" onclick="jumpToSalespersonTab('${sp.salesperson.replace(/'/g, "\\'")}')">
+          <div class="p-3 rounded-xl bg-[#f8fafd] border border-[#e5eaf2] active:scale-[0.99] transition cursor-pointer" onclick="jumpToSalespersonTab('${sp.salesperson.replace(/'/g, "\'")}')">
             <div class="flex items-center justify-between gap-2 mb-1.5">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="rank-badge ${rankClass}">${idx + 1}</span>
@@ -1068,7 +1077,7 @@
           <span class="chip-count">${agencyTotalWireless}</span>
         </button>
       ` + spList.map(sp => `
-        <button type="button" class="picker-chip ${state.selectedSalesperson === sp.salesperson ? 'active' : ''}" onclick="selectSpChip('${sp.salesperson.replace(/'/g, "\\'")}')">
+        <button type="button" class="picker-chip ${state.selectedSalesperson === sp.salesperson ? 'active' : ''}" onclick="selectSpChip('${sp.salesperson.replace(/'/g, "\'")}')">
           <span class="truncate">${sp.salesperson}</span>
           <span class="chip-count">${sp.wireless}</span>
         </button>
@@ -1409,7 +1418,7 @@
 
         return `
           <div class="card overflow-hidden ${isExpanded ? 'border-[#6554c0]' : ''}">
-            <div class="p-4 cursor-pointer active:bg-[#f8fafd] transition" onclick="toggleModelAccordion('${m.model.replace(/'/g, "\\'")}')">
+            <div class="p-4 cursor-pointer active:bg-[#f8fafd] transition" onclick="toggleModelAccordion('${m.model.replace(/'/g, "\'")}')">
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-start gap-2.5 min-w-0">
                   <span class="rank-badge ${rankClass} mt-0.5">${idx + 1}</span>
@@ -1496,11 +1505,12 @@
      * 11. RAW 데이터 파싱 및 CSV 변환
      */
     function parseRawTextToRecords(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split(/?
+/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       for (let i = 0; i < lines.length; i++) {
-        const cols = lines[i].includes('\t')
-          ? lines[i].split('\t').map(c => c.trim())
+        const cols = lines[i].includes('	')
+          ? lines[i].split('	').map(c => c.trim())
           : lines[i].split(',').map(c => c.trim());
 
         if (i === 0 && (cols[0].includes('영업사원') || cols[2]?.includes('거래처'))) continue;
@@ -1511,6 +1521,7 @@
           return isNaN(val) ? 0 : Math.max(0, val);
         };
 
+        const inetCount = num(10);
         parsed.push({
           salesperson: cols[0] || '미지정 사원',
           region: cols[1] || '광장권역',
@@ -1522,7 +1533,9 @@
           중고신규: num(7),
           중고MNP: num(8),
           중고기변: num(9),
-          internet: num(10),
+          internet: inetCount,
+          internetDongpan: 0,
+          internetDanpum: inetCount,
           tv: num(11),
           stock: cols[12] !== undefined ? num(12) : 5
         });
@@ -1533,7 +1546,7 @@
     /**
      * 11-1. 3개 시트 원본 엑셀 파싱
      * 실시간: A(도매/소매), I(실적인정), L(거래처), O(담당), AH(판매모델), AI(색상)
-     * 유선: A(담당), B(거래처), D(구분: 초고속/IPTV)
+     * 유선: A(담당), B(거래처), D(구분: 초고속/IPTV), Y(동판여부: "Y"=동판 / 그 외=단품)
      * 재고: G(영업담당), N(모델명), R(합계)
      */
     function parseWorkbookToRecords(workbook) {
@@ -1578,7 +1591,7 @@
             modelKey,
             신규: 0, MNP: 0, 기변: 0,
             중고신규: 0, 중고MNP: 0, 중고기변: 0,
-            internet: 0, tv: 0,
+            internet: 0, internetDongpan: 0, internetDanpum: 0, tv: 0,
             stock: modelKey ? (modelStocks.get(pairKey(sp, modelKey)) || 0) : 0,
             storeStock: 0
           });
@@ -1610,18 +1623,25 @@
         record[type] += 1;
       }
 
-      // 유선 시트: 담당 A열, 거래처 B열, 구분 D열
-      // AU열은 거래처담당자 값이지만 본 요청의 기준 담당은 A열로 고정
+      // 유선 시트: 담당 A열, 거래처 B열, 구분 D열, 동판여부 Y열 (index 24: "Y"이면 동판, 그 외 단품)
       const wireRows = readRows('유선');
       for (let i = 1; i < wireRows.length; i++) {
         const row = wireRows[i] || [];
         const sp = clean(row[0]);   // A
         const store = clean(row[1]); // B
         const type = clean(row[3]);  // D
+        const isDongpan = clean(row[24]).toUpperCase() === 'Y'; // Y열(24)
         if (!teamSet.has(sp) || !store || store === '#N/A') continue;
         if (type !== '초고속' && type !== 'IPTV') continue;
         const record = getRecord(sp, store, '유선', '', '');
-        if (type === '초고속') record.internet += 1;
+        if (type === '초고속') {
+          record.internet += 1;
+          if (isDongpan) {
+            record.internetDongpan += 1;
+          } else {
+            record.internetDanpum += 1;
+          }
+        }
         if (type === 'IPTV') record.tv += 1;
       }
 
@@ -1640,7 +1660,8 @@
         r.신규, r.MNP, r.기변, r.중고신규, r.중고MNP, r.중고기변,
         r.internet, r.tv, r.stock
       ].join(','));
-      return [header, ...rows].join('\n');
+      return [header, ...rows].join('
+');
     }
 
     function showToast(msg) {
@@ -1760,7 +1781,7 @@
       adminModal.addEventListener('click', (e) => { if (e.target === adminModal) closeAdminModal(); });
 
       document.getElementById('downloadSampleCsvBtn').addEventListener('click', () => {
-        const csv = '\uFEFF' + recordsToCsv(state.records);
+        const csv = '﻿' + recordsToCsv(state.records);
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1855,4 +1876,3 @@
   </script>
 </body>
 </html>
-```[cite: 10]
