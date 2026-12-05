@@ -1576,33 +1576,42 @@
       const teamSet = new Set(TEAM_SALESPERSONS);
       const isCountedSp = (sp) => teamSet.has(sp) || isMagiTeam(sp); // 마기팀은 전체 실적 합산용으로 포함
 
-      // 재고 시트: 영업담당(G) + 거래처 + 모델명(N) 기준으로 R열 합계
-      // 거래처 열 번호(0부터, 예: H열 = 7)를 직접 지정하려면 숫자를 넣으세요. null이면 1행 제목에서 '거래처/판매점/매장'을 자동으로 찾습니다.
-      const STOCK_STORE_COL = null;
+      // 재고 시트: 영업담당(G) + 거래처(J) + 모델명(N) + 색상 기준으로 R열 합계
+      //  - 열 번호는 0부터 시작 (G=6, J=9, N=13, R=17)
+      //  - 색상 열은 재고 시트 제목(상단 5행)에서 '색상/컬러'를 자동으로 찾습니다.
+      //    자동으로 못 찾으면 아래 STOCK_COLOR_COL에 열 번호를 직접 넣어주세요. (예: O열 = 14)
+      const STOCK_SP_COL = 6;
+      const STOCK_STORE_COL = 9;
+      const STOCK_MODEL_COL = 13;
+      const STOCK_QTY_COL = 17;
+      const STOCK_COLOR_COL = null;
       const stockRows = readRows('재고');
-      let stockStoreCol = STOCK_STORE_COL;
-      if (stockStoreCol === null) {
-        const headerRow = stockRows[0] || [];
-        const found = headerRow.findIndex(h => /거래처|판매점|매장/.test(clean(h)));
-        stockStoreCol = found >= 0 ? found : null;
+      let stockColorCol = STOCK_COLOR_COL;
+      if (stockColorCol === null) {
+        for (let h = 0; h < Math.min(5, stockRows.length) && stockColorCol === null; h++) {
+          const found = (stockRows[h] || []).findIndex(c => /색상|컬러/.test(clean(c)));
+          if (found >= 0) stockColorCol = found;
+        }
       }
-      const hasStoreStock = stockStoreCol !== null;
-      if (!hasStoreStock) {
-        showToast('⚠️ 재고 시트에서 거래처 열을 찾지 못해 영업사원별 재고로 표시됩니다.');
+      const hasStoreStock = true;
+      const hasColorStock = stockColorCol !== null;
+      if (!hasColorStock) {
+        showToast('⚠️ 재고 시트에서 색상 열을 찾지 못해 색상 구분 없이 합산됩니다.');
       }
-      const stockKey = (sp, store, model) => hasStoreStock
-        ? `${clean(sp)}__${clean(store)}__${clean(model)}`
-        : pairKey(sp, model);
+      // 공백 차이로 매칭이 깨지지 않도록 공백 제거 후 비교
+      const norm = (v) => clean(v).replace(/\s+/g, '');
+      const stockKey = (sp, store, model, color) =>
+        `${norm(sp)}__${norm(store)}__${norm(model)}__${hasColorStock ? norm(color) : ''}`;
       for (let i = 1; i < stockRows.length; i++) {
         const row = stockRows[i] || [];
-        const sp = clean(row[6]);       // G
-        const store = hasStoreStock ? clean(row[stockStoreCol]) : '';
-        const model = clean(row[13]);   // N
-        const qty = num(row[17]);       // R
-        if (!sp || !model || sp === '#N/A' || model === '#N/A') continue;
-        if (hasStoreStock && (!store || store === '#N/A')) continue;
+        const sp = clean(row[STOCK_SP_COL]);
+        const store = clean(row[STOCK_STORE_COL]);
+        const model = clean(row[STOCK_MODEL_COL]);
+        const color = hasColorStock ? clean(row[stockColorCol]) : '';
+        const qty = num(row[STOCK_QTY_COL]);
+        if (!sp || !store || !model || sp === '#N/A' || store === '#N/A' || model === '#N/A') continue;
         if (!isCountedSp(sp)) continue;
-        const key = stockKey(sp, store, model);
+        const key = stockKey(sp, store, model, color);
         modelStocks.set(key, (modelStocks.get(key) || 0) + qty);
       }
 
@@ -1619,7 +1628,8 @@
             중고신규: 0, 중고MNP: 0, 중고기변: 0,
             internet: 0, tv: 0, tvDongpan: 0,
             internetDongpan: 0, internetSingle: 0,
-            stock: modelKey ? (modelStocks.get(stockKey(sp, store, modelKey)) || 0) : 0,
+            color,
+            stock: modelKey ? (modelStocks.get(stockKey(sp, store, modelKey, color)) || 0) : 0,
             stockByStore: hasStoreStock,
             storeStock: 0
           });
@@ -1677,7 +1687,7 @@
       // 모델별 재고를 담당자+AH 모델명 기준으로 각 판매 레코드에 연결
       const records = [...recordsMap.values()];
       records.forEach(r => {
-        r.stock = r.modelKey ? (modelStocks.get(stockKey(r.salesperson, r.store, r.modelKey)) || 0) : 0;
+        r.stock = r.modelKey ? (modelStocks.get(stockKey(r.salesperson, r.store, r.modelKey, r.color)) || 0) : 0;
       });
       return records;
     }
