@@ -1042,7 +1042,8 @@
      *    - 거래처별 다중 모델 그룹핑 표/카드 리스트
      */
     function renderSalespersonTab() {
-      const records = state.records.filter(r => TEAM_SALESPERSONS.includes(r.salesperson));
+      // 전체(합계/점유율/전체 보기)에는 마기팀 포함, 사원 버튼(7명)에는 마기팀 미표시
+      const records = state.records;
 
       let agencyTotalNewHs = 0;
       let agencyTotalUsed = 0;
