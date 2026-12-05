@@ -420,13 +420,15 @@
           </div>
         </div>
 
-        <!-- 2) 하단 2열 컴팩트 KPI 카드: 인터넷 (인터넷 단독) & IPTV (IPTV 단독) -->
+        <!-- 2) 하단 2열 KPI: 인터넷 전체 + 동판/단품, IPTV 동판 TV -->
         <div class="grid grid-cols-2 gap-2.5">
-          <!-- 인터넷 단독 -->
-          <div class="card p-3.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[12.5px] font-extrabold text-[#078b83]">🌐 인터넷</span>
-              <span class="badge badge-teal text-[10.5px]">인터넷 단독</span>
+          <div class="card p-3.5 min-w-0 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <span class="shrink-0 whitespace-nowrap text-[12.5px] font-extrabold text-[#078b83]">🌐 인터넷</span>
+              <div class="flex min-w-0 flex-col items-end gap-1">
+                <span class="badge badge-teal text-[10.5px] whitespace-nowrap">초고속동판 <b id="kpiInternetDongpan">0건</b></span>
+                <span class="badge badge-teal text-[10.5px] whitespace-nowrap">초고속단품 <b id="kpiInternetSingle">0건</b></span>
+              </div>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
               <span id="kpiTotalInternet" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
@@ -434,11 +436,10 @@
             </div>
           </div>
 
-          <!-- IPTV 단독 -->
-          <div class="card p-3.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[12.5px] font-extrabold text-[#d77922]">📺 IPTV</span>
-              <span class="badge badge-orange text-[10.5px]">IPTV 단독</span>
+          <div class="card p-3.5 min-w-0 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <span class="shrink-0 whitespace-nowrap text-[12.5px] font-extrabold text-[#d77922]">📺 IPTV</span>
+              <span class="badge text-[10.5px] whitespace-nowrap" style="background:#fff3e7;color:#b96a1b;">IPTV 동판 <b id="kpiTvDongpan">0건</b></span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
               <span id="kpiTotalTv" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
@@ -765,6 +766,16 @@
     ];
 
     /**
+     * 1-1. 마기팀 판매건 (무선/유선)
+     *      - 전체 실적(실시간 현황 KPI, 대표모델 순위 등)에는 합산
+     *      - 영업사원별 판매순위 / 사원별 비교 화면에는 표시하지 않음
+     *      (담당 값에 '마기'가 들어가 있으면 마기팀으로 처리: 예) 마기팀, 마기 팀)
+     */
+    function isMagiTeam(name) {
+      return String(name ?? '').replace(/\s/g, '').includes('마기');
+    }
+
+    /**
      * 2. 개통유형 상수 정의 (NEW H/S vs 중고 구분)
      */
     const OPENING_TYPES = [
@@ -871,7 +882,7 @@
       document.getElementById('lastRawTimestampText').textContent = state.lastRawUploadedAt;
 
       const uniqueStores = new Set(state.records.map(r => `${r.salesperson}__${r.store}`)).size;
-      const spSet = new Set([...TEAM_SALESPERSONS, ...state.records.map(r => r.salesperson)]);
+      const spSet = new Set([...TEAM_SALESPERSONS, ...state.records.map(r => r.salesperson).filter(n => !isMagiTeam(n))]);
       document.getElementById('totalStoreSummaryMini').textContent = `거래처 ${uniqueStores}곳 · 영업사원 ${spSet.size}명`;
     }
 
@@ -881,14 +892,17 @@
     function renderOverviewTab() {
       const records = state.records;
 
-      let totalNewHs = 0, totalUsed = 0, totalInternet = 0, totalTv = 0;
+      let totalNewHs = 0, totalUsed = 0, totalInternet = 0, totalTvDongpan = 0;
+      let totalInternetDongpan = 0, totalInternetSingle = 0;
       const typeTotals = { 신규: 0, MNP: 0, 기변: 0, 중고신규: 0, 중고MNP: 0, 중고기변: 0 };
 
       records.forEach(r => {
         totalNewHs += getRecordNewHs(r);
         totalUsed += getRecordUsed(r);
         totalInternet += (r.internet || 0);
-        totalTv += (r.tv || 0);
+        totalInternetDongpan += (r.internetDongpan || 0);
+        totalInternetSingle += (r.internetSingle || 0);
+        totalTvDongpan += (r.tvDongpan || 0);
         OPENING_TYPES.forEach(t => { typeTotals[t.key] += (r[t.key] || 0); });
       });
 
@@ -905,9 +919,12 @@
       document.getElementById('heroNewBar').style.width = `${newPct}%`;
       document.getElementById('heroUsedBar').style.width = `${usedPct}%`;
 
-      // 2) 인터넷 단독 & IPTV 단독 카드
+      // 2) 인터넷 초고속 동판/단품 구분 & IPTV 전체 건수
       document.getElementById('kpiTotalInternet').textContent = totalInternet.toLocaleString();
-      document.getElementById('kpiTotalTv').textContent = totalTv.toLocaleString();
+      document.getElementById('kpiInternetDongpan').textContent = `${totalInternetDongpan.toLocaleString()}건`;
+      document.getElementById('kpiInternetSingle').textContent = `${totalInternetSingle.toLocaleString()}건`;
+      document.getElementById('kpiTvDongpan').textContent = `${totalTvDongpan.toLocaleString()}건`;
+      document.getElementById('kpiTotalTv').textContent = totalTvDongpan.toLocaleString();
 
       // 3) 6대 개통유형 분포
       document.getElementById('newVsUsedSummary').textContent = `NEW H/S ${totalNewHs}건 · 중고 ${totalUsed}건`;
@@ -1000,7 +1017,6 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span class="text-[13.5px] font-extrabold text-[#162237] truncate">${sp.salesperson}</span>
-                    <span class="text-[11px] font-semibold text-[#728097] truncate">${sp.region}</span>
                   </div>
                 </div>
               </div>
@@ -1025,7 +1041,8 @@
      *    - 거래처별 다중 모델 그룹핑 표/카드 리스트
      */
     function renderSalespersonTab() {
-      const records = state.records.filter(r => TEAM_SALESPERSONS.includes(r.salesperson));
+      // 전체(합계/점유율/전체 보기)에는 마기팀 포함, 사원 버튼(7명)에는 마기팀 미표시
+      const records = state.records;
 
       let agencyTotalNewHs = 0;
       let agencyTotalUsed = 0;
@@ -1101,24 +1118,21 @@
       const internetShareText = calcShare(selInternet, agencyTotalInternet);
       const tvShareText = calcShare(selTv, agencyTotalTv);
 
-      const regionLabel = spAgg[state.selectedSalesperson]?.region;
       const cardTitle = isAll
         ? `광장대리점 전체 (${spList.length}명)`
-        : `${state.selectedSalesperson}${regionLabel ? ` (${regionLabel})` : ''}`;
+        : `${state.selectedSalesperson}`;
 
       const uniqueStoreCount = new Set(targetRecords.map(r => `${r.salesperson}__${r.store}`)).size;
       const lowStockRowCount = targetRecords.filter(r => (r.stock ?? 0) <= 2 && getRecordWireless(r) > 0).length;
 
       document.getElementById('selectedSpSummaryCard').innerHTML = `
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <span class="badge badge-purple text-[11px] mb-1">선택 실적 요약</span>
-            <h3 class="text-[16px] font-extrabold text-[#162237]">${cardTitle}</h3>
-          </div>
-          <div class="text-right">
-            <div class="text-[16px] font-extrabold text-[#6554c0]">무선 ${selWirelessTotal}건</div>
-            <p class="text-[10.5px] font-bold text-[#078b83]">유선(초고속) ${selInternet}건</p>
-          </div>
+        <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 items-center">
+          <div><span class="badge badge-purple text-[11px]">선택 실적 요약</span></div>
+          <div></div>
+          <h3 class="text-[16px] leading-tight font-extrabold text-[#162237] truncate">${cardTitle}</h3>
+          <div class="text-[16px] leading-tight font-extrabold text-[#6554c0] text-right whitespace-nowrap">무선 ${selWirelessTotal}건</div>
+          <div></div>
+          <p class="text-[10.5px] leading-tight font-bold text-[#078b83] text-right whitespace-nowrap">유선(초고속) ${selInternet}건</p>
         </div>
 
         <!-- NEW HS -> 중고 -> 초고속 -> IPTV 순서 -->
@@ -1171,15 +1185,17 @@
         // IPTV는 상단 요약에만 별도 표시하고 거래처 모델표에서는 제외
         if (q !== '') {
           const match = r.store.toLowerCase().includes(q) ||
+                        (r.pcode || '').toLowerCase().includes(q) ||
                         r.model.toLowerCase().includes(q) ||
                         r.salesperson.toLowerCase().includes(q);
           if (!match) return;
         }
 
-        const groupKey = `${r.salesperson}__${r.store}`;
+        const groupKey = `${r.salesperson}__${r.pcode || ''}__${r.store}`;
         if (!storeGroupsMap[groupKey]) {
           storeGroupsMap[groupKey] = {
             store: r.store,
+            pcode: r.pcode || '',
             salesperson: r.salesperson,
             region: r.region,
             items: [],
@@ -1219,6 +1235,7 @@
       const lowStoreGroupsCount = storeGroups.filter(g => g.hasLowStock).length;
       document.getElementById('spStoreGroupCount').textContent = `(${storeGroups.length}곳)`;
       document.getElementById('spLowStockCountBadge').textContent = `재고주의 ${lowStoreGroupsCount}곳`;
+
 
       // 5) 거래처별 다중 모델 그룹핑 카드/표 렌더링
       const listEl = document.getElementById('spStoreGroupedList');
@@ -1287,7 +1304,10 @@
           <div class="card overflow-hidden ${cardBorder}">
             <div class="px-3 py-2.5 bg-[#f8fafd] border-b border-[#e5eaf2] space-y-1">
               <div class="flex items-center justify-between gap-1.5">
-                <span class="text-[13px] font-extrabold text-[#162237] truncate min-w-0" title="${g.store}">${g.store}</span>
+                <div class="flex items-baseline gap-1.5 min-w-0">
+                  <span class="text-[13px] font-extrabold text-[#162237] truncate min-w-0" title="${g.store}">${g.store}</span>
+                  ${g.pcode ? `<span class="text-[10px] font-bold text-[#728097] flex-shrink-0">${g.pcode}</span>` : ''}
+                </div>
                 <div class="flex items-center gap-1 flex-shrink-0">
                   <span class="badge badge-purple text-[10px] px-1.5 py-0.5">${g.salesperson}</span>
                   ${visibleItems.length > 1 ? `<span class="badge badge-slate text-[10px] px-1.5 py-0.5">${visibleItems.length}개 모델</span>` : ''}
@@ -1358,20 +1378,27 @@
         modelsAgg[baseModel].sales += s;
         OPENING_TYPES.forEach(t => { modelsAgg[baseModel].types[t.key] += (r[t.key] || 0); });
 
+        // 마기팀은 모델별 판매 합계에는 포함하되, 취급 영업사원 목록에는 표시하지 않음
+        if (isMagiTeam(r.salesperson)) return;
         if (!modelsAgg[baseModel].spHoldings[r.salesperson]) {
           modelsAgg[baseModel].spHoldings[r.salesperson] = {
             salesperson: r.salesperson,
             region: r.region,
             sales: 0,
-            stock: 0
+            stock: 0,
+            storeStocks: {}
           };
         }
-        modelsAgg[baseModel].spHoldings[r.salesperson].sales += s;
-        // 재고는 담당자+모델 기준 SUMIFS 결과이므로 거래처별 중복 합산하지 않음
-        modelsAgg[baseModel].spHoldings[r.salesperson].stock = Math.max(
-          modelsAgg[baseModel].spHoldings[r.salesperson].stock,
-          (r.stock || 0)
-        );
+        const hold = modelsAgg[baseModel].spHoldings[r.salesperson];
+        hold.sales += s;
+        if (r.stockByStore) {
+          // 판매점별 재고: 같은 판매점(색상만 다른 행)은 한 번만 합산
+          hold.storeStocks[r.pcode || r.store] = r.stock || 0;
+          hold.stock = Object.values(hold.storeStocks).reduce((a, b) => a + b, 0);
+        } else {
+          // 재고 시트에 거래처 열이 없으면 기존처럼 담당자+모델 기준 값 사용
+          hold.stock = Math.max(hold.stock, (r.stock || 0));
+        }
       });
 
       const modelList = Object.values(modelsAgg).sort((a, b) => b.sales - a.sales);
@@ -1534,7 +1561,7 @@
      * 11-1. 3개 시트 원본 엑셀 파싱
      * 실시간: A(도매/소매), I(실적인정), L(거래처), O(담당), AH(판매모델), AI(색상)
      * 유선: A(담당), B(거래처), D(구분: 초고속/IPTV)
-     * 재고: G(영업담당), N(모델명), R(합계)
+     * 재고: G(영업담당), K(거래처), N(모델명), Q(색상), R(합계)
      */
     function parseWorkbookToRecords(workbook) {
       const readRows = (sheetName) => {
@@ -1553,33 +1580,50 @@
       const validTypes = new Set(['신규', 'MNP', '기변', '중고신규', '중고MNP', '중고기변']);
       const usedTypes = new Set(['중고신규', '중고MNP', '중고기변']);
       const teamSet = new Set(TEAM_SALESPERSONS);
+      const isCountedSp = (sp) => teamSet.has(sp) || isMagiTeam(sp); // 마기팀은 전체 실적 합산용으로 포함
 
-      // 재고 시트: G열 담당자 + N열 모델명 기준으로 R열 합계
+      // 재고 시트: 보유처매장코드(P코드, I열) + 모델명(N) + 색상(Q) 기준으로 합계(R) 집계
+      //  - 판매점 이름이 같거나 괄호 표기가 달라도 영향이 없도록 이름이 아닌 P코드로만 연결합니다.
+      //  - 열 번호는 0부터 시작 (I=8, N=13, Q=16, R=17)
+      const STOCK_PCODE_COL = 8;
+      const STOCK_MODEL_COL = 13;
+      const STOCK_COLOR_COL = 16;
+      const STOCK_QTY_COL = 17;
       const stockRows = readRows('재고');
+      // 공백 차이로 매칭이 깨지지 않도록 공백 제거 후 비교
+      const norm = (v) => clean(v).replace(/\s+/g, '');
+      const stockKey = (pcode, model, color) => `${norm(pcode)}__${norm(model)}__${norm(color)}`;
       for (let i = 1; i < stockRows.length; i++) {
         const row = stockRows[i] || [];
-        const sp = clean(row[6]);       // G
-        const model = clean(row[13]);   // N
-        const qty = num(row[17]);       // R
-        if (!sp || !model || sp === '#N/A' || model === '#N/A') continue;
-        if (!teamSet.has(sp)) continue;
-        const key = pairKey(sp, model);
+        const pcode = clean(row[STOCK_PCODE_COL]);
+        const model = clean(row[STOCK_MODEL_COL]);
+        const color = clean(row[STOCK_COLOR_COL]);
+        const qty = num(row[STOCK_QTY_COL]);
+        if (!pcode || !model || pcode === '#N/A' || model === '#N/A') continue;
+        const key = stockKey(pcode, model, color);
         modelStocks.set(key, (modelStocks.get(key) || 0) + qty);
       }
+      const getStock = (pcode, model, color) => (pcode && model)
+        ? (modelStocks.get(stockKey(pcode, model, color)) || 0)
+        : 0;
 
-      const getRecord = (sp, store, model, modelKey, color) => {
-        const key = `${sp}__${store}__${model}__${color}`;
+      const getRecord = (sp, store, pcode, model, modelKey, color) => {
+        const key = `${sp}__${pcode}__${store}__${model}__${color}`;
         if (!recordsMap.has(key)) {
           recordsMap.set(key, {
             salesperson: sp,
             region: '광장권역',
             store,
+            pcode,
             model: color && model !== '중고가입' ? `${model} (${color})` : model,
             modelKey,
             신규: 0, MNP: 0, 기변: 0,
             중고신규: 0, 중고MNP: 0, 중고기변: 0,
-            internet: 0, tv: 0,
-            stock: modelKey ? (modelStocks.get(pairKey(sp, modelKey)) || 0) : 0,
+            internet: 0, tv: 0, tvDongpan: 0,
+            internetDongpan: 0, internetSingle: 0,
+            color,
+            stock: modelKey ? getStock(pcode, modelKey, color) : 0,
+            stockByStore: true,
             storeStock: 0
           });
         }
@@ -1596,17 +1640,18 @@
         if (type === '허수') continue;          // RAW 기준 허수는 제외
         if (!validTypes.has(type)) continue;
         const store = clean(row[11]);           // L
+        const pcode = clean(row[13]);           // N: P코드
         const sp = clean(row[14]);              // O
         const sourceModel = clean(row[33]);     // AH
         const legacyModel = clean(row[15]);     // P: 중고가입/허수 판별에만 사용
         const color = clean(row[34]);            // AI
-        if (!teamSet.has(sp) || !store || store === '#N/A') continue;
+        if (!isCountedSp(sp) || !store || store === '#N/A') continue;
 
         // P열 모델이 허수이고 실적인정이 중고 유형이면 모델 대신 '중고가입'으로 표기
         const isUsedPlaceholder = usedTypes.has(type) && legacyModel === '허수';
         const model = isUsedPlaceholder ? '중고가입' : (sourceModel || '모델미기재');
         const modelKey = isUsedPlaceholder ? '' : sourceModel;
-        const record = getRecord(sp, store, model, modelKey, color);
+        const record = getRecord(sp, store, pcode, model, modelKey, color);
         record[type] += 1;
       }
 
@@ -1617,18 +1662,27 @@
         const row = wireRows[i] || [];
         const sp = clean(row[0]);   // A
         const store = clean(row[1]); // B
+        const pcode = clean(row[9]); // J: P코드
         const type = clean(row[3]);  // D
-        if (!teamSet.has(sp) || !store || store === '#N/A') continue;
+        const dongpanFlag = clean(row[24]).toUpperCase(); // Y: 'Y'이면 동판, 그 외는 단품
+        if (!isCountedSp(sp) || !store || store === '#N/A') continue;
         if (type !== '초고속' && type !== 'IPTV') continue;
-        const record = getRecord(sp, store, '유선', '', '');
-        if (type === '초고속') record.internet += 1;
-        if (type === 'IPTV') record.tv += 1;
+        const record = getRecord(sp, store, pcode, '유선', '', '');
+        if (type === '초고속') {
+          record.internet += 1;
+          if (dongpanFlag === 'Y') record.internetDongpan += 1;
+          else record.internetSingle += 1;
+        }
+        if (type === 'IPTV') {
+          record.tv += 1;
+          if (dongpanFlag === 'Y') record.tvDongpan += 1;
+        }
       }
 
-      // 모델별 재고를 담당자+AH 모델명 기준으로 각 판매 레코드에 연결
+      // 판매점 P코드 + AH 모델명 + 색상 기준으로 각 판매 레코드에 재고 연결
       const records = [...recordsMap.values()];
       records.forEach(r => {
-        r.stock = r.modelKey ? (modelStocks.get(pairKey(r.salesperson, r.modelKey)) || 0) : 0;
+        r.stock = r.modelKey ? getStock(r.pcode, r.modelKey, r.color) : 0;
       });
       return records;
     }
