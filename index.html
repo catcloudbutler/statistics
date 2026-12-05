@@ -426,7 +426,7 @@
           <div class="card p-3.5">
             <div class="flex items-center justify-between">
               <span class="text-[12.5px] font-extrabold text-[#078b83]">🌐 인터넷</span>
-              <span class="badge badge-teal text-[10.5px]">인터넷 단독</span>
+              <span class="badge badge-teal text-[10.5px] whitespace-nowrap">인터넷동판 <b id="kpiInternetDongpan">0건</b> · 인터넷단품 <b id="kpiInternetSingle">0건</b></span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
               <span id="kpiTotalInternet" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
@@ -438,7 +438,6 @@
           <div class="card p-3.5">
             <div class="flex items-center justify-between">
               <span class="text-[12.5px] font-extrabold text-[#d77922]">📺 IPTV</span>
-              <span class="badge badge-orange text-[10.5px]">IPTV 단독</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
               <span id="kpiTotalTv" class="text-[26px] leading-none font-extrabold text-[#162237]">0</span>
@@ -882,12 +881,15 @@
       const records = state.records;
 
       let totalNewHs = 0, totalUsed = 0, totalInternet = 0, totalTv = 0;
+      let totalInternetDongpan = 0, totalInternetSingle = 0;
       const typeTotals = { 신규: 0, MNP: 0, 기변: 0, 중고신규: 0, 중고MNP: 0, 중고기변: 0 };
 
       records.forEach(r => {
         totalNewHs += getRecordNewHs(r);
         totalUsed += getRecordUsed(r);
         totalInternet += (r.internet || 0);
+        totalInternetDongpan += (r.internetDongpan || 0);
+        totalInternetSingle += (r.internetSingle || 0);
         totalTv += (r.tv || 0);
         OPENING_TYPES.forEach(t => { typeTotals[t.key] += (r[t.key] || 0); });
       });
@@ -905,8 +907,10 @@
       document.getElementById('heroNewBar').style.width = `${newPct}%`;
       document.getElementById('heroUsedBar').style.width = `${usedPct}%`;
 
-      // 2) 인터넷 단독 & IPTV 단독 카드
+      // 2) 인터넷 초고속 동판/단품 구분 & IPTV 전체 건수
       document.getElementById('kpiTotalInternet').textContent = totalInternet.toLocaleString();
+      document.getElementById('kpiInternetDongpan').textContent = `${totalInternetDongpan.toLocaleString()}건`;
+      document.getElementById('kpiInternetSingle').textContent = `${totalInternetSingle.toLocaleString()}건`;
       document.getElementById('kpiTotalTv').textContent = totalTv.toLocaleString();
 
       // 3) 6대 개통유형 분포
@@ -1579,6 +1583,7 @@
             신규: 0, MNP: 0, 기변: 0,
             중고신규: 0, 중고MNP: 0, 중고기변: 0,
             internet: 0, tv: 0,
+            internetDongpan: 0, internetSingle: 0,
             stock: modelKey ? (modelStocks.get(pairKey(sp, modelKey)) || 0) : 0,
             storeStock: 0
           });
@@ -1618,10 +1623,15 @@
         const sp = clean(row[0]);   // A
         const store = clean(row[1]); // B
         const type = clean(row[3]);  // D
+        const dongpanFlag = clean(row[24]).toUpperCase(); // Y: 'Y'이면 동판, 그 외는 단품
         if (!teamSet.has(sp) || !store || store === '#N/A') continue;
         if (type !== '초고속' && type !== 'IPTV') continue;
         const record = getRecord(sp, store, '유선', '', '');
-        if (type === '초고속') record.internet += 1;
+        if (type === '초고속') {
+          record.internet += 1;
+          if (dongpanFlag === 'Y') record.internetDongpan += 1;
+          else record.internetSingle += 1;
+        }
         if (type === 'IPTV') record.tv += 1;
       }
 
