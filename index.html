@@ -156,6 +156,12 @@
       background: rgba(255, 255, 255, 0.22);
       color: #ffffff;
     }
+    .picker-chip-all {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      gap: 8px;
+      min-height: 42px;
+    }
     .chip-count {
       background: #f1f4f9;
       color: var(--muted);
@@ -181,6 +187,16 @@
       table-layout: fixed;
       border-collapse: collapse;
       font-size: 11.5px;
+    }
+    .store-model-table th:not(:first-child),
+    .store-model-table td:not(:first-child) {
+      text-align: center;
+    }
+    .store-model-table td:last-child .badge {
+      min-width: 50px;
+      justify-content: center;
+      padding-left: 4px;
+      padding-right: 4px;
     }
     .store-model-table th {
       text-align: left;
@@ -500,7 +516,7 @@
         <!-- 1) 영업사원 7명 + 전체 = 4명씩 2줄 그리드 -->
         <div class="bg-white border border-[#e5eaf2] rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2.5 px-0.5">
-            <span class="text-xs font-extrabold text-[#162237]">영업사원 선택 (7명 전체보기)</span>
+            <span class="text-xs font-extrabold text-[#162237]">영업사원 선택</span>
             <button id="resetSpFilterBtn" type="button" class="text-[11px] font-bold text-[#6554c0] cursor-pointer">
               ↻ 전체보기
             </button>
@@ -956,7 +972,7 @@
         const sales = getRecordWireless(r);
         if (sales <= 0) return; // 유선/재고/실적 없는 항목은 TOP에서 제외
         const baseModel = stripModelColor(r.model);
-        if (!baseModel || baseModel === '허수' || baseModel === '유선' || baseModel === '재고') return;
+        if (!baseModel || baseModel === '허수' || baseModel === '유선' || baseModel === '재고' || baseModel === '중고가입') return;
         if (!modelMap[baseModel]) modelMap[baseModel] = { model: baseModel, sales: 0 };
         modelMap[baseModel].sales += sales;
       });
@@ -1049,8 +1065,10 @@
       let agencyTotalInternet = 0;
       let agencyTotalTv = 0;
 
+      // 사원 선택 버튼 순서 (마기팀 포함 8개)
+      const PICKER_NAMES = ['강창규', '김경호', '김아람', '김요한', '마기팀', '박인규', '유승현', '이근용'];
       const spAgg = {};
-      TEAM_SALESPERSONS.forEach(name => {
+      PICKER_NAMES.forEach(name => {
         spAgg[name] = { salesperson: name, region: '', wireless: 0, newHs: 0, used: 0, wire: 0 };
       });
 
@@ -1064,7 +1082,6 @@
         agencyTotalInternet += (r.internet || 0);
         agencyTotalTv += (r.tv || 0);
 
-        if (!TEAM_SALESPERSONS.includes(r.salesperson)) return;
         if (!spAgg[r.salesperson]) return;
         if (!spAgg[r.salesperson].region && r.region) spAgg[r.salesperson].region = r.region;
         spAgg[r.salesperson].wireless += (nh + us);
@@ -1073,23 +1090,22 @@
         spAgg[r.salesperson].wire += (r.internet || 0);
       });
 
-      const orderedNames = [...TEAM_SALESPERSONS];
-      const spList = orderedNames.map(name => spAgg[name]);
+      const spList = PICKER_NAMES.map(name => spAgg[name]);
       const agencyTotalWireless = agencyTotalNewHs + agencyTotalUsed;
 
-      // 1) 4명씩 2줄 그리드 렌더링 (전체 + 7명 = 8버튼 -> 4x2 완벽 정렬)
+      // 1) 사원 8명(4명씩 2줄) + 전체 버튼(맨 아래 가로 전체)
       const pickerEl = document.getElementById('salespersonPicker');
-      pickerEl.innerHTML = `
-        <button type="button" class="picker-chip ${state.selectedSalesperson === 'ALL' ? 'active' : ''}" onclick="selectSpChip('ALL')">
-          <span class="truncate">전체</span>
-          <span class="chip-count">${agencyTotalWireless}</span>
-        </button>
-      ` + spList.map(sp => `
+      pickerEl.innerHTML = spList.map(sp => `
         <button type="button" class="picker-chip ${state.selectedSalesperson === sp.salesperson ? 'active' : ''}" onclick="selectSpChip('${sp.salesperson.replace(/'/g, "\\'")}')">
           <span class="truncate">${sp.salesperson}</span>
           <span class="chip-count">${sp.wireless}</span>
         </button>
-      `).join('');
+      `).join('') + `
+        <button type="button" class="picker-chip picker-chip-all ${state.selectedSalesperson === 'ALL' ? 'active' : ''}" onclick="selectSpChip('ALL')">
+          <span class="truncate">전체</span>
+          <span class="chip-count">${agencyTotalWireless}</span>
+        </button>
+      `;
 
       // 2) 선택 실적 요약 카드 (.agencycard)
       const isAll = state.selectedSalesperson === 'ALL';
@@ -1119,11 +1135,11 @@
       const tvShareText = calcShare(selTv, agencyTotalTv);
 
       const cardTitle = isAll
-        ? `광장대리점 전체 (${spList.length}명)`
+        ? `광장대리점 전체 (${TEAM_SALESPERSONS.length}명)`
         : `${state.selectedSalesperson}`;
 
       const uniqueStoreCount = new Set(targetRecords.map(r => `${r.salesperson}__${r.store}`)).size;
-      const lowStockRowCount = targetRecords.filter(r => (r.stock ?? 0) <= 2 && getRecordWireless(r) > 0).length;
+      const lowStockRowCount = targetRecords.filter(r => r.modelKey && (r.stock ?? 0) <= 2 && getRecordWireless(r) > 0).length;
 
       document.getElementById('selectedSpSummaryCard').innerHTML = `
         <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 items-center">
@@ -1220,8 +1236,10 @@
         storeGroupsMap[groupKey].totalChange += (r.기변 || 0);
         storeGroupsMap[groupKey].totalUsed += us;
         storeGroupsMap[groupKey].totalWire += wr;
-        if (st < storeGroupsMap[groupKey].minStock) storeGroupsMap[groupKey].minStock = st;
-        if (st <= 2) storeGroupsMap[groupKey].hasLowStock = true;
+        if (r.modelKey) {
+          if (st < storeGroupsMap[groupKey].minStock) storeGroupsMap[groupKey].minStock = st;
+          if (st <= 2 && getRecordWireless(r) > 0) storeGroupsMap[groupKey].hasLowStock = true;
+        }
       });
 
       let storeGroups = Object.values(storeGroupsMap);
@@ -1261,7 +1279,9 @@
           const stock = item.stock;
 
           let stockBadge = '';
-          if (stock === null || stock === undefined) {
+          if (!item.modelKey) {
+            stockBadge = `<span class="text-[11px] font-bold text-[#a0abbc]">-</span>`;
+          } else if (stock === null || stock === undefined) {
             stockBadge = `<span class="badge badge-slate text-[10px] px-1.5">전체 ${g.minStock === Infinity ? 0 : g.minStock}대</span>`;
           } else if (stock === 0) {
             stockBadge = `<span class="badge badge-red text-[10px] px-1.5">🚨 0대</span>`;
@@ -1306,7 +1326,7 @@
               <div class="flex items-center justify-between gap-1.5">
                 <div class="flex items-baseline gap-1.5 min-w-0">
                   <span class="text-[13px] font-extrabold text-[#162237] truncate min-w-0" title="${g.store}">${g.store}</span>
-                  ${g.pcode ? `<span class="text-[10px] font-bold text-[#728097] flex-shrink-0">${g.pcode}</span>` : ''}
+                  ${g.pcode && !/^D/i.test(g.pcode) ? `<span class="text-[10px] font-bold text-[#728097] flex-shrink-0">${g.pcode}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1 flex-shrink-0">
                   <span class="badge badge-purple text-[10px] px-1.5 py-0.5">${g.salesperson}</span>
@@ -1582,29 +1602,30 @@
       const teamSet = new Set(TEAM_SALESPERSONS);
       const isCountedSp = (sp) => teamSet.has(sp) || isMagiTeam(sp); // 마기팀은 전체 실적 합산용으로 포함
 
-      // 재고 시트: 보유처매장코드(P코드, I열) + 모델명(N) + 색상(Q) 기준으로 합계(R) 집계
-      //  - 판매점 이름이 같거나 괄호 표기가 달라도 영향이 없도록 이름이 아닌 P코드로만 연결합니다.
-      //  - 열 번호는 0부터 시작 (I=8, N=13, Q=16, R=17)
-      const STOCK_PCODE_COL = 8;
+      // 재고 시트: 영업담당(G) + 거래처(K) + 모델명(N) + 색상(Q) 기준으로 합계(R) 집계
+      //  - 열 번호는 0부터 시작 (G=6, K=10, N=13, Q=16, R=17)
+      const STOCK_SP_COL = 6;
+      const STOCK_STORE_COL = 10;
       const STOCK_MODEL_COL = 13;
       const STOCK_COLOR_COL = 16;
       const STOCK_QTY_COL = 17;
       const stockRows = readRows('재고');
       // 공백 차이로 매칭이 깨지지 않도록 공백 제거 후 비교
       const norm = (v) => clean(v).replace(/\s+/g, '');
-      const stockKey = (pcode, model, color) => `${norm(pcode)}__${norm(model)}__${norm(color)}`;
+      const stockKey = (sp, store, model, color) => `${norm(sp)}__${norm(store)}__${norm(model)}__${norm(color)}`;
       for (let i = 1; i < stockRows.length; i++) {
         const row = stockRows[i] || [];
-        const pcode = clean(row[STOCK_PCODE_COL]);
+        const sp = clean(row[STOCK_SP_COL]);
+        const store = clean(row[STOCK_STORE_COL]);
         const model = clean(row[STOCK_MODEL_COL]);
         const color = clean(row[STOCK_COLOR_COL]);
         const qty = num(row[STOCK_QTY_COL]);
-        if (!pcode || !model || pcode === '#N/A' || model === '#N/A') continue;
-        const key = stockKey(pcode, model, color);
+        if (!sp || !store || !model || sp === '#N/A' || store === '#N/A' || model === '#N/A') continue;
+        const key = stockKey(sp, store, model, color);
         modelStocks.set(key, (modelStocks.get(key) || 0) + qty);
       }
-      const getStock = (pcode, model, color) => (pcode && model)
-        ? (modelStocks.get(stockKey(pcode, model, color)) || 0)
+      const getStock = (sp, store, model, color) => (sp && store && model)
+        ? (modelStocks.get(stockKey(sp, store, model, color)) || 0)
         : 0;
 
       const getRecord = (sp, store, pcode, model, modelKey, color) => {
@@ -1622,7 +1643,7 @@
             internet: 0, tv: 0, tvDongpan: 0,
             internetDongpan: 0, internetSingle: 0,
             color,
-            stock: modelKey ? getStock(pcode, modelKey, color) : 0,
+            stock: modelKey ? getStock(sp, store, modelKey, color) : 0,
             stockByStore: true,
             storeStock: 0
           });
@@ -1641,14 +1662,14 @@
         if (!validTypes.has(type)) continue;
         const store = clean(row[11]);           // L
         const pcode = clean(row[13]);           // N: P코드
-        const sp = clean(row[14]);              // O
+        const sp = isMagiTeam(clean(row[14])) ? '마기팀' : clean(row[14]);   // O (마기팀 표기 통일)
         const sourceModel = clean(row[33]);     // AH
         const legacyModel = clean(row[15]);     // P: 중고가입/허수 판별에만 사용
         const color = clean(row[34]);            // AI
         if (!isCountedSp(sp) || !store || store === '#N/A') continue;
 
-        // P열 모델이 허수이고 실적인정이 중고 유형이면 모델 대신 '중고가입'으로 표기
-        const isUsedPlaceholder = usedTypes.has(type) && legacyModel === '허수';
+        // 중고신규 / 중고MNP / 중고기변은 모델 대신 항상 '중고가입'으로 표기 (유형은 아래 줄에 표시)
+        const isUsedPlaceholder = usedTypes.has(type);
         const model = isUsedPlaceholder ? '중고가입' : (sourceModel || '모델미기재');
         const modelKey = isUsedPlaceholder ? '' : sourceModel;
         const record = getRecord(sp, store, pcode, model, modelKey, color);
@@ -1660,7 +1681,7 @@
       const wireRows = readRows('유선');
       for (let i = 1; i < wireRows.length; i++) {
         const row = wireRows[i] || [];
-        const sp = clean(row[0]);   // A
+        const sp = isMagiTeam(clean(row[0])) ? '마기팀' : clean(row[0]);   // A (마기팀 표기 통일)
         const store = clean(row[1]); // B
         const pcode = clean(row[9]); // J: P코드
         const type = clean(row[3]);  // D
@@ -1679,10 +1700,10 @@
         }
       }
 
-      // 판매점 P코드 + AH 모델명 + 색상 기준으로 각 판매 레코드에 재고 연결
+      // 영업담당 + 거래처 + AH 모델명 + 색상 기준으로 각 판매 레코드에 재고 연결
       const records = [...recordsMap.values()];
       records.forEach(r => {
-        r.stock = r.modelKey ? getStock(r.pcode, r.modelKey, r.color) : 0;
+        r.stock = r.modelKey ? getStock(r.salesperson, r.store, r.modelKey, r.color) : 0;
       });
       return records;
     }
