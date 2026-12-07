@@ -759,7 +759,7 @@
      *  - 같은 기기는 1시간에 한 번만 기록합니다. (열어둔 채로 시간이 지나 다시 보면 그 시간대로 기록)
      *  - 내 기기는 한 번만 기존주소/?nolog=1 로 접속하면 기록에서 빠집니다. (다시 기록: ?nolog=1)
      */
-    const ACCESS_LOG_URL = 'https://script.google.com/macros/s/AKfycbxIHFJspz027Z-5h5tYeHJHRZRblG0lQLiCCkD20uco2eetHDe_HbomIKmoQPBUYo6d/exec';
+    const ACCESS_LOG_URL = 'https://script.google.com/macros/s/AKfycbwxa-AuY_7reF-WxNnWuHoVbLbWiJDwan4Iog2KZ7sL_D7Oupgd7_JT06H3w8GZocNT/exec';
     const accessLogger = (() => {
       const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
