@@ -584,7 +584,7 @@
         <div class="card p-4 bg-gradient-to-r from-[#162237] to-[#263654] text-white border-0">
           <div class="flex items-center justify-between">
             <div>
-              <span class="text-[11px] font-bold text-[#a78bfa] uppercase tracking-wider">GWANGJANG MODEL ANALYTICS</span>
+              
               <h2 class="text-base font-extrabold mt-0.5">대표모델별 판매 · 재고 심층분석</h2>
             </div>
             <span id="modelTotalKindsBadge" class="bg-white/15 text-white text-xs font-extrabold px-2.5 py-1 rounded-full">
@@ -1455,27 +1455,31 @@ document.addEventListener('visibilitychange', () => {
         modelsAgg[baseModel].sales += s;
         OPENING_TYPES.forEach(t => { modelsAgg[baseModel].types[t.key] += (r[t.key] || 0); });
 
-        // 마기팀은 모델별 판매 합계에는 포함하되, 취급 영업사원 목록에는 표시하지 않음
-        if (isMagiTeam(r.salesperson)) return;
+        // 마기팀은 전체 모델 판매 합계에는 포함하되 영업사원별 카드에는 표시하지 않음
+        if (isMagiTeam(r.salesperson) || !TEAM_SALESPERSONS.includes(r.salesperson)) return;
         if (!modelsAgg[baseModel].spHoldings[r.salesperson]) {
           modelsAgg[baseModel].spHoldings[r.salesperson] = {
             salesperson: r.salesperson,
             region: r.region,
             sales: 0,
-            stock: 0,
-            storeStocks: {}
+            stock: 0
           };
         }
-        const hold = modelsAgg[baseModel].spHoldings[r.salesperson];
-        hold.sales += s;
-        if (r.stockByStore) {
-          // 판매점별 재고: 같은 판매점(색상만 다른 행)은 한 번만 합산
-          hold.storeStocks[r.pcode || r.store] = r.stock || 0;
-          hold.stock = Object.values(hold.storeStocks).reduce((a, b) => a + b, 0);
-        } else {
-          // 재고 시트에 거래처 열이 없으면 기존처럼 담당자+모델 기준 값 사용
-          hold.stock = Math.max(hold.stock, (r.stock || 0));
-        }
+        modelsAgg[baseModel].spHoldings[r.salesperson].sales += s;
+      });
+
+      // 재고는 거래처/색상별 레코드에서 추정하지 않고, 재고 시트 G+N 기준 R 합계를 직접 표시
+      const stockMap = records.modelStockBySp || new Map();
+      Object.values(modelsAgg).forEach(m => {
+        TEAM_SALESPERSONS.forEach(sp => {
+          const key = `${sp}__${m.model.replace(/\\s+/g, '')}`;
+          const stock = stockMap.get(key) || 0;
+          const existing = m.spHoldings[sp];
+          if (existing || stock > 0) {
+            m.spHoldings[sp] = existing || { salesperson: sp, region: '', sales: 0, stock: 0 };
+            m.spHoldings[sp].stock = stock;
+          }
+        });
       });
 
       const modelList = Object.values(modelsAgg).sort((a, b) => b.sales - a.sales);
@@ -1490,13 +1494,28 @@ document.addEventListener('visibilitychange', () => {
         const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-etc';
 
         const spList = Object.values(m.spHoldings).sort((a, b) => a.stock - b.stock);
-        const lowSpCount = 0; // 재고 RAW가 거래처 합계 기준이므로 모델별 부족사원은 산출하지 않음
+        const lowSpCount = spList.filter(sp => sp.stock <= 2).length;
 
+        const isUsedSignupModel = m.model === '중고가입';
         const spChipsHtml = spList.map(sp => {
-          const isLow = sp.stock <= 2;
-          const chipStyle = isLow
-            ? 'bg-[#fff5f5] border-[#cd5362]/50 text-[#cd5362]'
-            : 'bg-[#f8fafd] border-[#e5eaf2] text-[#162237]';
+          // 중고가입은 판매 건 자체가 중고 유형이므로 재고 수량을 표시하지 않음
+          const stockLabel = isUsedSignupModel ? '-' : `${sp.stock.toLocaleString()}대`;
+          const stockTone = isUsedSignupModel
+            ? 'text-[#8792a3]'
+            : sp.stock <= 0
+              ? 'text-[#8792a3]'
+              : sp.stock <= 2
+                ? 'text-[#cd5362]'
+                : sp.stock <= 5
+                  ? 'text-[#c27a19]'
+                  : 'text-[#078b53]';
+          const chipStyle = isUsedSignupModel
+            ? 'bg-[#f8fafd] border-[#e5eaf2] text-[#162237]'
+            : sp.stock <= 2
+              ? 'bg-[#fff5f5] border-[#cd5362]/40 text-[#162237]'
+              : sp.stock <= 5
+                ? 'bg-[#fffaf0] border-[#e6b85c]/50 text-[#162237]'
+                : 'bg-[#f0faf5] border-[#8bc9a7]/60 text-[#162237]';
           return `
             <div class="border ${chipStyle} rounded-xl p-2.5 flex items-center justify-between">
               <div>
@@ -1504,8 +1523,7 @@ document.addEventListener('visibilitychange', () => {
                 <div class="text-[10.5px] text-[#728097]">판매 ${sp.sales}건</div>
               </div>
               <div class="text-right">
-                <span class="text-[10.5px] font-extrabold text-[#728097]">거래처 합계 기준</span>
-                <div class="text-[10px] text-[#728097]">모델별 재고 미분류</div>
+                <span class="text-sm font-extrabold ${stockTone}">재고 ${stockLabel}</span>
               </div>
             </div>
           `;
@@ -1524,7 +1542,7 @@ document.addEventListener('visibilitychange', () => {
                 </div>
                 <div class="text-right flex-shrink-0">
                   <div class="text-lg font-extrabold text-[#6554c0]">${m.sales}<span class="text-xs font-bold text-[#728097] ml-0.5">건</span></div>
-                  <div class="text-[10.5px] font-bold text-[#728097]">재고는 거래처별 합계로 관리</div>
+                  <div class="text-[10.5px] font-bold text-[#728097]">영업사원별 모델 재고 합계</div>
                 </div>
               </div>
 
@@ -1539,7 +1557,7 @@ document.addEventListener('visibilitychange', () => {
 
             <div class="${isExpanded ? 'block' : 'hidden'} px-4 pb-4 pt-2 border-t border-[#f1f4f9] bg-[#fcfcff]">
               <div class="text-[11.5px] font-extrabold text-[#162237] mb-2">
-                취급 영업사원별 판매 및 잔여재고 (재고 적은순)
+                영업사원별 판매 및 모델 재고 (재고 적은순)
               </div>
               <div class="grid grid-cols-2 gap-2">
                 ${spChipsHtml}
@@ -1654,6 +1672,7 @@ document.addEventListener('visibilitychange', () => {
       const pairKey = (sp, model) => `${clean(sp)}__${clean(model)}`;
       const recordsMap = new Map();
       const modelStocks = new Map();
+      const modelStockBySp = new Map(); // 대표모델 분석용: 담당자 G + 모델 N 기준 R 합계
       const validTypes = new Set(['신규', 'MNP', '기변', '중고신규', '중고MNP', '중고기변']);
       const usedTypes = new Set(['중고신규', '중고MNP', '중고기변']);
       const teamSet = new Set(TEAM_SALESPERSONS);
@@ -1680,6 +1699,12 @@ document.addEventListener('visibilitychange', () => {
         if (!sp || !store || !model || sp === '#N/A' || store === '#N/A' || model === '#N/A') continue;
         const key = stockKey(sp, store, model, color);
         modelStocks.set(key, (modelStocks.get(key) || 0) + qty);
+
+        // 요청 기준: 재고 시트 G열 담당자 + N열 모델명으로 R열 전체 합계
+        if (teamSet.has(sp)) {
+          const spModelKey = pairKey(sp, norm(model));
+          modelStockBySp.set(spModelKey, (modelStockBySp.get(spModelKey) || 0) + qty);
+        }
       }
       const getStock = (sp, store, model, color) => (sp && store && model)
         ? (modelStocks.get(stockKey(sp, store, model, color)) || 0)
@@ -1759,6 +1784,8 @@ document.addEventListener('visibilitychange', () => {
 
       // 영업담당 + 거래처 + AH 모델명 + 색상 기준으로 각 판매 레코드에 재고 연결
       const records = [...recordsMap.values()];
+      // 배열 메타데이터로 담당자+모델별 전체 재고 합계를 렌더링 함수에 전달
+      records.modelStockBySp = modelStockBySp;
       records.forEach(r => {
         r.stock = r.modelKey ? getStock(r.salesperson, r.store, r.modelKey, r.color) : 0;
       });
