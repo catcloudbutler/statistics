@@ -488,21 +488,7 @@
           </div>
         </div>
 
-        <!-- 4) 대표모델 판매순위 TOP 7 리스트 (색상 제외, 순수 모델명 기준 합산) -->
-        <div class="card p-4">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h2 class="text-[14.5px] font-extrabold text-[#162237]">📱 대표모델 판매순위 TOP 7</h2>
-              <p class="text-[11px] text-[#728097]">색상 구분 없이 순수 모델명 기준 상위 7개 순위</p>
-            </div>
-            <span class="badge badge-purple text-[11px]">TOP 7</span>
-          </div>
-          <div id="overviewModelRankList" class="space-y-2.5">
-            <!-- JS 동적 렌더링 -->
-          </div>
-        </div>
-
-        <!-- 5) 영업사원별 판매순위 리스트 -->
+        <!-- 4) 영업사원별 판매순위 리스트 -->
         <div class="card p-4">
           <div class="flex items-center justify-between mb-3">
             <div>
@@ -515,6 +501,20 @@
             <!-- JS 동적 렌더링 -->
           </div>
         </div>
+        <!-- 5) 대표모델 판매순위 TOP 7 리스트 (TOP 7에서 F971N 계열만 통합) -->
+        <div class="card p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-[14.5px] font-extrabold text-[#162237]">📱 대표모델 판매순위 TOP 7</h2>
+              <p class="text-[11px] text-[#728097]">색상 구분 없이 집계 · F971N 계열 통합 TOP 7</p>
+            </div>
+            <span class="badge badge-purple text-[11px]">TOP 7</span>
+          </div>
+          <div id="overviewModelRankList" class="space-y-2.5">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+
       </section>
 
       <!-- ======================================================= -->
@@ -1029,8 +1029,14 @@ document.addEventListener('visibilitychange', () => {
         if (sales <= 0) return; // 유선/재고/실적 없는 항목은 TOP에서 제외
         const baseModel = stripModelColor(r.model);
         if (!baseModel || baseModel === '허수' || baseModel === '유선' || baseModel === '재고' || baseModel === '중고가입') return;
-        if (!modelMap[baseModel]) modelMap[baseModel] = { model: baseModel, sales: 0 };
-        modelMap[baseModel].sales += sales;
+
+        // 첫 페이지 대표모델 TOP 7 전용 통합: SM-F971N + SM-F971NW
+        // 대표모델 분석 탭, 영업사원별 순위 및 원본 RAW 데이터는 변경하지 않음
+        const rankingModel = (baseModel === 'SM-F971N' || baseModel === 'SM-F971NW')
+          ? 'SM-F971N'
+          : baseModel;
+        if (!modelMap[rankingModel]) modelMap[rankingModel] = { model: rankingModel, sales: 0 };
+        modelMap[rankingModel].sales += sales;
       });
       const sortedModels = Object.values(modelMap)
         .filter(m => m.sales > 0)
