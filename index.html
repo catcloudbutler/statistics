@@ -784,9 +784,18 @@
       };
     })();
     // 화면을 열어둔 채 시간이 지나 다시 볼 때도 그 시간대 접속으로 집계
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') accessLogger();
-    });
+    
+// 최초 사이트 접속 시 기록
+accessLogger();
+
+// 화면을 열어둔 채 시간이 지나거나
+// 다른 앱에서 돌아왔을 때도 기록
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    accessLogger();
+  }
+});
+
 
     /**
      * 0. 보안 정책: 마우스 우클릭 금지 및 개발자 도구 단축키 차단
