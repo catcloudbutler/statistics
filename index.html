@@ -752,6 +752,43 @@
   <!-- ========================================================= -->
   <script>
     /**
+     * 0-1. 접속자 수 집계 (익명)
+     *  - 이름, 기기 정보 등 개인을 알 수 있는 값은 보내지 않습니다.
+     *  - 기기마다 임의로 만든 번호(예: Dk3f9a)만 보내고, 시트에서 "몇 명이 접속했는지"만 셉니다.
+     *  - ACCESS_LOG_URL 에 구글 Apps Script 웹앱 주소를 붙여넣으면 시작됩니다. (비어 있으면 아무것도 하지 않음)
+     *  - 같은 기기는 1시간에 한 번만 기록합니다. (열어둔 채로 시간이 지나 다시 보면 그 시간대로 기록)
+     *  - 내 기기는 한 번만 기존주소/?nolog=1 로 접속하면 기록에서 빠집니다. (다시 기록: ?nolog=1)
+     */
+    const ACCESS_LOG_URL = 'https://script.google.com/macros/s/AKfycbxIHFJspz027Z-5h5tYeHJHRZRblG0lQLiCCkD20uco2eetHDe_HbomIKmoQPBUYo6d/exec';
+    const accessLogger = (() => {
+      const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+      const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+      const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('nolog')) { params.get('nolog') === '0' ? lsDel('gj_nolog') : lsSet('gj_nolog', '1'); }
+      let device = lsGet('gj_device');
+      if (!device) {
+        device = 'D' + Math.random().toString(36).slice(2, 8);
+        lsSet('gj_device', device);
+      }
+      let lastLoggedHour = '';
+      const hourKey = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 13); // 예: 2026-12-07 14
+      return function log() {
+        try {
+          if (!ACCESS_LOG_URL || lsGet('gj_nolog') === '1') return;
+          const key = hourKey();
+          if (key === lastLoggedHour) return;   // 같은 시간대 중복 전송 방지
+          lastLoggedHour = key;
+          fetch(ACCESS_LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ device: device }) }).catch(() => {});
+        } catch (e) { /* 기록 실패는 화면 동작에 영향 없음 */ }
+      };
+    })();
+    // 화면을 열어둔 채 시간이 지나 다시 볼 때도 그 시간대 접속으로 집계
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') accessLogger();
+    });
+
+    /**
      * 0. 보안 정책: 마우스 우클릭 금지 및 개발자 도구 단축키 차단
      */
     document.addEventListener('contextmenu', function (e) {
@@ -1784,6 +1821,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      accessLogger();
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
