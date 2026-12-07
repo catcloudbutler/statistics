@@ -146,6 +146,20 @@
       gap: 2px;
       min-height: 48px;
     }
+    .type-chip-grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, auto);
+      grid-auto-flow: column;   /* 모바일: 위에서 아래로 채움 (왼쪽 3개 / 오른쪽 3개) */
+    }
+    @media (min-width: 640px) {
+      .type-chip-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(2, auto);
+        grid-auto-flow: row;    /* PC: 위 3개 / 아래 3개 */
+      }
+    }
     .picker-chip.active {
       background: var(--purple);
       border-color: var(--purple);
@@ -155,12 +169,6 @@
     .picker-chip.active .chip-count {
       background: rgba(255, 255, 255, 0.22);
       color: #ffffff;
-    }
-    .picker-chip-all {
-      grid-column: 1 / -1;
-      flex-direction: row;
-      gap: 8px;
-      min-height: 42px;
     }
     .chip-count {
       background: #f1f4f9;
@@ -369,7 +377,7 @@
         </div>
 
         <!-- 우측: 관리자 잠금 RAW 반영 버튼 -->
-        <div class="flex items-center gap-1.5 flex-shrink-0">
+        <div class="flex items-center gap-1.5 flex-shrink-0" style="display:none !important;">
           <button id="openAdminModalBtn" type="button" title="관리자 전용 RAW 데이터 반영" class="inline-flex items-center gap-1.5 bg-[#162237] active:scale-95 text-white font-bold text-[12px] px-3 py-2 rounded-xl transition cursor-pointer shadow-sm">
             <svg class="w-3.5 h-3.5 text-[#a78bfa]" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
@@ -383,7 +391,7 @@
       <div class="mt-2 pt-2 border-t border-[#f1f4f9] flex items-center justify-between gap-2">
         <span class="badge badge-teal text-[11.5px]">
           <span class="w-1.5 h-1.5 rounded-full bg-[#078b83] animate-pulse"></span>
-          <span id="lastRawTimestampText">12월 5일 11:57 기준 반영</span>
+          <span id="lastRawTimestampText">엑셀 불러오는 중...</span>
         </span>
         <span id="totalStoreSummaryMini" class="text-[11px] font-bold text-[#728097] truncate">
           거래처 0곳 · 영업사원 7명
@@ -475,7 +483,7 @@
           <div id="typeStackBar" class="w-full h-3 rounded-full bg-[#edf1f7] overflow-hidden flex my-2.5"></div>
 
           <!-- 2x3 미니 칩 그리드 -->
-          <div id="typeMiniChipGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div id="typeMiniChipGrid" class="type-chip-grid">
             <!-- JS 동적 렌더링 -->
           </div>
         </div>
@@ -517,7 +525,7 @@
         <div class="bg-white border border-[#e5eaf2] rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2.5 px-0.5">
             <span class="text-xs font-extrabold text-[#162237]">영업사원 선택</span>
-            <button id="resetSpFilterBtn" type="button" class="text-[11px] font-bold text-[#6554c0] cursor-pointer">
+            <button id="resetSpFilterBtn" type="button" class="text-[11px] font-bold text-[#6554c0] px-2.5 py-1 cursor-pointer">
               ↻ 전체보기
             </button>
           </div>
@@ -846,7 +854,7 @@
     // 전역 앱 상태
     const state = {
       records: JSON.parse(JSON.stringify(INITIAL_RECORDS)),
-      lastRawUploadedAt: '12월 5일 11:57 기준 반영',
+      lastRawUploadedAt: '엑셀 불러오는 중...',
       isAdminAuthenticated: false,
       selectedSalesperson: 'ALL',
       spSortMode: 'default', // 'default' | 'highWireless' | 'highWire'
@@ -884,11 +892,13 @@
     }
 
     function formatKoreanTimestamp(date = new Date()) {
-      const m = date.getMonth() + 1;
-      const d = date.getDate();
-      const hh = String(date.getHours()).padStart(2, '0');
-      const mm = String(date.getMinutes()).padStart(2, '0');
-      return `${m}월 ${d}일 ${hh}:${mm} 기준 반영`;
+      // 접속자 기기 시간대와 무관하게 항상 한국 시간(KST)으로 표시
+      const parts = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(date).reduce((acc, p) => { acc[p.type] = p.value; return acc; }, {});
+      const hh = String(parts.hour).replace('24', '00').padStart(2, '0');
+      return `${parts.month}월 ${parts.day}일 ${hh}:${parts.minute} 기준 반영`;
     }
 
     /**
@@ -1100,12 +1110,13 @@
           <span class="truncate">${sp.salesperson}</span>
           <span class="chip-count">${sp.wireless}</span>
         </button>
-      `).join('') + `
-        <button type="button" class="picker-chip picker-chip-all ${state.selectedSalesperson === 'ALL' ? 'active' : ''}" onclick="selectSpChip('ALL')">
-          <span class="truncate">전체</span>
-          <span class="chip-count">${agencyTotalWireless}</span>
-        </button>
-      `;
+      `).join('');
+
+      // 상단 '전체보기' 버튼: 전체 선택 중이면 강조 표시
+      const resetBtnEl = document.getElementById('resetSpFilterBtn');
+      resetBtnEl.className = state.selectedSalesperson === 'ALL'
+        ? 'text-[11px] font-extrabold text-white bg-[#6554c0] px-2.5 py-1 rounded-full cursor-pointer'
+        : 'text-[11px] font-bold text-[#6554c0] px-2.5 py-1 cursor-pointer';
 
       // 2) 선택 실적 요약 카드 (.agencycard)
       const isAll = state.selectedSalesperson === 'ALL';
@@ -1750,11 +1761,24 @@
           throw new Error('엑셀에서 집계할 데이터가 없습니다. 시트명과 열 위치를 확인해주세요.');
         }
         state.records = parsed;
-        state.lastRawUploadedAt = formatKoreanTimestamp(new Date());
+        // 접속 시각이 아니라 '엑셀 파일이 서버에 마지막으로 올라간 시각'을 표시
+        // 1순위: 서버가 알려주는 파일 수정 시각(Last-Modified), 2순위: 엑셀 파일 안의 마지막 저장 시각
+        const modifiedHeader = response.headers.get('last-modified');
+        let uploadedAt = modifiedHeader ? new Date(modifiedHeader) : null;
+        if (!uploadedAt || isNaN(uploadedAt.getTime())) {
+          const propDate = workbook.Props && workbook.Props.ModifiedDate;
+          uploadedAt = propDate ? new Date(propDate) : null;
+        }
+        state.lastRawUploadedAt = (uploadedAt && !isNaN(uploadedAt.getTime()))
+          ? formatKoreanTimestamp(uploadedAt)
+          : '업로드 시각 확인 불가';
         renderAll();
-        showToast(`✓ GitHub 엑셀 자동 반영 완료 (${parsed.length}개 데이터)`);
+        showToast(`✓ 최신 엑셀 반영 완료 (${parsed.length}개 데이터)`);
       } catch (err) {
         console.error('GitHub workbook auto-load failed:', err);
+        state.lastRawUploadedAt = '업로드 시각 확인 불가';
+        const tsEl = document.getElementById('lastRawTimestampText');
+        if (tsEl) tsEl.textContent = state.lastRawUploadedAt;
         showToast(`⚠️ GitHub 엑셀 자동 연동 실패: ${err.message || '파일 위치와 이름을 확인해주세요.'}`);
       }
     }
