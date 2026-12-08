@@ -647,6 +647,8 @@
       font-size: 12px;
       line-height: 1.6;
     }
+    @keyframes gateSpin { to { transform: rotate(360deg); } }
+
     #deviceGate .gate-status {
       padding: 14px;
       border-radius: 14px;
@@ -663,8 +665,11 @@
   <section id="deviceGate" aria-modal="true" role="dialog" aria-label="기기 등록">
     <div class="gate-card">
       <div class="gate-logo">광장</div>
-      <div style="font-size:21px;font-weight:900;color:#162237;margin-bottom:7px">직원 기기 등록</div>
-      <p class="gate-muted" style="margin:0 0 20px">처음 접속한 기기라면 직원명을 입력하고 관리자 승인을 요청해주세요.</p>
+      <div id="gateChecking" hidden style="padding:22px 10px;text-align:center;">
+        <div aria-hidden="true" style="width:28px;height:28px;margin:0 auto 14px;border:3px solid #e7e5f5;border-top-color:#6554c0;border-radius:50%;animation:gateSpin .8s linear infinite;"></div>
+        <div style="font-size:16px;font-weight:900;color:#162237;">접속 권한 확인 중</div>
+        <p class="gate-muted" style="margin:8px 0 0;">승인된 기기인지 확인하고 있습니다. 잠시만 기다려주세요.</p>
+      </div>
       <div id="gateRegisterForm">
         <label for="gateEmployeeName" style="display:block;font-size:13px;font-weight:800;margin:0 0 7px">직원명 *</label>
         <input id="gateEmployeeName" autocomplete="name" placeholder="예: 홍길동" maxlength="30" />
@@ -961,7 +966,6 @@
       if (e.ctrlKey && ['U', 'u'].includes(e.key)) { e.preventDefault(); return false; }
     });
 
-    const ADMIN_PASSWORD = 'd13225650#';
     const TEAM_SALESPERSONS = ['강창규', '김경호', '김아람', '김요한', '박인규', '유승현', '이근용'];
     const isMagiTeam = (name) => String(name ?? '').replace(/\s/g, '').includes('마기');
 
@@ -1447,9 +1451,11 @@
 
     function renderAll() {
       updateHeader();
+      // 첫 화면은 실시간 현황만 먼저 그립니다. 무거운 상세 탭은 열 때 계산합니다.
       renderOverviewTab();
-      renderSalespersonTab();
-      renderModelAnalysisTab();
+      const activePanel = document.querySelector('.tab-panel:not(.hidden)');
+      if (activePanel?.id === 'tab-salesperson') renderSalespersonTab();
+      if (activePanel?.id === 'tab-model') renderModelAnalysisTab();
     }
 
     function switchTab(tabId) {
@@ -1461,11 +1467,15 @@
       document.querySelectorAll('.tab-panel').forEach(panel => {
         panel.classList.toggle('hidden', panel.id !== tabId);
       });
+      // 상세 통계는 사용자가 해당 메뉴를 열 때 계산해 첫 진입 부담을 줄입니다.
+      if (tabId === 'tab-salesperson') renderSalespersonTab();
+      if (tabId === 'tab-model') renderModelAnalysisTab();
+      if (tabId === 'tab-overview') renderOverviewTab();
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
-    window.jumpToSalespersonTab = (spName) => { state.selectedSalesperson = spName; switchTab('tab-salesperson'); renderSalespersonTab(); showToast(`'${spName}' 상세 실적 화면으로 이동했습니다.`); };
-    window.jumpToModelTab = (modelName) => { state.expandedModelName = modelName; switchTab('tab-model'); renderModelAnalysisTab(); showToast(`'${modelName}' 분석 카드를 열었습니다.`); };
+    window.jumpToSalespersonTab = (spName) => { state.selectedSalesperson = spName; switchTab('tab-salesperson'); showToast(`'${spName}' 상세 실적 화면으로 이동했습니다.`); };
+    window.jumpToModelTab = (modelName) => { state.expandedModelName = modelName; switchTab('tab-model'); showToast(`'${modelName}' 분석 카드를 열었습니다.`); };
     window.selectSpChip = (spName) => { state.selectedSalesperson = spName; renderSalespersonTab(); };
     window.toggleModelAccordion = (modelName) => { state.expandedModelName = state.expandedModelName === modelName ? '' : modelName; renderModelAnalysisTab(); };
 
@@ -1642,6 +1652,7 @@
       const authError = document.getElementById('authErrorMsg');
 
       const closeAuthModal = () => { authModal.classList.remove('open'); pwInput.value = ''; authError.classList.add('hidden'); };
+      if (sessionStorage.getItem('gwangjang_admin_token_v1')) state.isAdminAuthenticated = true;
       const closeAdminModal = () => adminModal.classList.remove('open');
 
       document.getElementById('openAdminModalBtn').addEventListener('click', () => {
@@ -1649,13 +1660,45 @@
         else { authError.classList.add('hidden'); pwInput.value = ''; authModal.classList.add('open'); }
       });
 
-      const handleVerifyPassword = () => {
-        if (pwInput.value === ADMIN_PASSWORD) {
+      const ADMIN_API_URL = "https://omurznudahkqjycniulb.supabase.co/functions/v1/device-api";
+      const ADMIN_TOKEN_KEY = "gwangjang_admin_token_v1";
+      let adminLoginInProgress = false;
+
+      const handleVerifyPassword = async () => {
+        if (adminLoginInProgress) return;
+        const password = pwInput.value;
+        if (!password) {
+          authError.textContent = '관리자 비밀번호를 입력해주세요.';
+          authError.classList.remove('hidden');
+          return;
+        }
+        const verifyBtn = document.getElementById('verifyAdminBtn');
+        adminLoginInProgress = true;
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = '확인 중...';
+        try {
+          const response = await fetch(ADMIN_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'admin_login', password })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || !result.ok || !result.token) {
+            throw new Error(result.message || '관리자 인증에 실패했습니다.');
+          }
+          sessionStorage.setItem(ADMIN_TOKEN_KEY, result.token);
           state.isAdminAuthenticated = true;
+          authError.classList.add('hidden');
           closeAuthModal();
           adminModal.classList.add('open');
-        } else {
+        } catch (err) {
+          authError.textContent = err.message || '관리자 인증에 실패했습니다.';
           authError.classList.remove('hidden');
+          pwInput.select();
+        } finally {
+          adminLoginInProgress = false;
+          verifyBtn.disabled = false;
+          verifyBtn.textContent = '인증';
         }
       };
 
@@ -1721,6 +1764,7 @@
     if (!gate) return;
 
     const show = (mode) => {
+      $("gateChecking").hidden = mode !== "checking";
       $("gateRegisterForm").hidden = mode !== "form";
       $("gateWaiting").hidden = mode !== "waiting";
       $("gateRejected").hidden = mode !== "rejected";
@@ -1740,30 +1784,52 @@
       const token = localStorage.getItem(DEVICE_TOKEN_KEY);
       if (!token) { show("form"); return false; }
 
-      const res = await callApi({ action: "device_check", deviceToken: token });
-      if (res.ok && res.status === "approved") {
-        show("approved");
-        if (typeof window.__startDashboard === "function") window.__startDashboard();
-        return true;
+      // 응답을 기다리는 동안 빈 화면처럼 보이지 않도록 확인 중 상태를 즉시 표시합니다.
+      show("checking");
+      try {
+        const res = await callApi({ action: "device_check", deviceToken: token });
+        if (res.ok && res.status === "approved") {
+          show("approved");
+          if (typeof window.__startDashboard === "function") window.__startDashboard();
+          return true;
+        }
+        if (res.status === "unknown") { localStorage.removeItem(DEVICE_TOKEN_KEY); show("form"); return false; }
+        if (res.status === "rejected" || res.status === "blocked") { show("rejected"); return false; }
+        const nameText = res.salespersonName ? `${res.salespersonName}님의 ` : "";
+        $("gateStatusText").textContent = res.message || `${nameText}기기 등록 요청이 관리자 승인 대기 중입니다.`;
+        show("waiting");
+        return false;
+      } catch (err) {
+        $("gateStatusText").textContent = "서버 연결이 원활하지 않습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.";
+        show("waiting");
+        return false;
       }
-      if (res.status === "unknown") { localStorage.removeItem(DEVICE_TOKEN_KEY); show("form"); return false; }
-      if (res.status === "rejected" || res.status === "blocked") { show("rejected"); return false; }
-      const nameText = res.salespersonName ? `${res.salespersonName}님의 ` : "";
-      $("gateStatusText").textContent = res.message || `${nameText}기기 등록 요청이 관리자 승인 대기 중입니다.`;
-      show("waiting");
-      return false;
     }
 
+    let registrationInProgress = false;
     $("gateRequestBtn").addEventListener("click", async () => {
+      if (registrationInProgress) return;
       const salespersonName = $("gateEmployeeName").value.trim();
       const deviceName = $("gateDeviceAlias").value.trim() || `${salespersonName} 기기`;
       if (!salespersonName) { alert("직원명을 입력해주세요."); $("gateEmployeeName").focus(); return; }
-      const res = await callApi({ action: "device_register", salespersonName, deviceName });
-      if (res.ok && res.deviceToken) {
-        localStorage.setItem(DEVICE_TOKEN_KEY, res.deviceToken);
-        await check();
-      } else {
-        alert(res.message || "등록 요청에 실패했습니다.");
+      const btn = $("gateRequestBtn");
+      registrationInProgress = true;
+      btn.disabled = true;
+      btn.textContent = "등록 요청 중...";
+      try {
+        const res = await callApi({ action: "device_register", salespersonName, deviceName });
+        if (res.ok && res.deviceToken) {
+          localStorage.setItem(DEVICE_TOKEN_KEY, res.deviceToken);
+          await check();
+        } else {
+          alert(res.message || "등록 요청에 실패했습니다.");
+        }
+      } catch (err) {
+        alert("등록 요청 중 통신 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+      } finally {
+        registrationInProgress = false;
+        btn.disabled = false;
+        btn.textContent = "기기 등록 승인 요청";
       }
     });
 

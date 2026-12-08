@@ -182,7 +182,17 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     }
   }
 
-  async function handleAction(id, nextStatus) {
+  const actionLocks = new Set();
+
+  async function handleAction(id, nextStatus, button) {
+    const lockKey = `${id}:${nextStatus}`;
+    if (actionLocks.has(lockKey)) return;
+    actionLocks.add(lockKey);
+    if (button) {
+      button.disabled = true;
+      button.dataset.originalText = button.textContent;
+      button.textContent = "처리 중...";
+    }
     try {
       if (nextStatus === "blocked") {
         await callApi({ action: "admin_block", adminToken: getToken(), deviceId: id });
@@ -192,6 +202,12 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       await loadDevices();
     } catch (err) {
       alert(err.message || "상태 변경 중 오류가 발생했습니다.");
+    } finally {
+      actionLocks.delete(lockKey);
+      if (button) {
+        button.disabled = false;
+        button.textContent = button.dataset.originalText || "처리";
+      }
     }
   }
 
@@ -203,7 +219,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
-    handleAction(btn.dataset.id, btn.dataset.action);
+    handleAction(btn.dataset.id, btn.dataset.action, btn);
   });
 
   if (getToken()) showDashboard();
