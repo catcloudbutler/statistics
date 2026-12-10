@@ -21,13 +21,15 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 .primary{background:#6554c0;color:white;width:100%;padding:14px;margin-top:14px}
 .approve{background:#e8f7ef;color:#147a45}
 .reject,.block{background:#fff0f1;color:#b42336}
+.delete{background:#f1f3f7;color:#596579}
 .logout{background:#eef1f6;color:#43516a}
 .item{border:1px solid #e6eaf1;border-radius:14px;padding:15px;margin:10px 0}
 .itemtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .name{font-weight:900}
 .meta{font-size:12px;color:#77849a;line-height:1.7;margin-top:5px;overflow-wrap:anywhere}
-.actions{display:flex;gap:8px;margin-top:12px}
-.actions button{flex:1}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions button{flex:1;min-width:110px}
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:2px 8px;margin-left:6px;border-radius:20px;background:#eef0f6;color:#596579;font-size:12px}
 .pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#fff3dc;color:#9b6410;font-weight:800}
 .empty{padding:20px;text-align:center;color:#8792a5;background:#f7f8fb;border-radius:12px}
 .hidden{display:none!important}
@@ -144,16 +146,27 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
   function card(x, mode) {
     const d = new Date(x.requested_at || Date.now());
     const date = isNaN(d) ? "" : d.toLocaleString("ko-KR");
+    const statusLabel = x.status === "pending" ? "승인 대기"
+      : x.status === "approved" ? "승인 완료"
+      : x.status === "blocked" ? "관리자 차단"
+      : x.status === "rejected" ? "승인 거절" : x.status;
     let buttons = "";
     if (mode === "pending") {
       buttons = `<div class="actions">
         <button class="approve" data-action="approved" data-id="${esc(x.id)}">승인</button>
         <button class="reject" data-action="rejected" data-id="${esc(x.id)}">거절</button>
+        <button class="delete" data-action="delete" data-id="${esc(x.id)}">기기 삭제</button>
       </div>`;
     } else if (mode === "approved") {
-      buttons = `<div class="actions"><button class="block" data-action="blocked" data-id="${esc(x.id)}">기기 차단</button></div>`;
+      buttons = `<div class="actions">
+        <button class="block" data-action="blocked" data-id="${esc(x.id)}">기기 차단</button>
+        <button class="delete" data-action="delete" data-id="${esc(x.id)}">기기 삭제</button>
+      </div>`;
     } else if (mode === "blocked") {
-      buttons = `<div class="actions"><button class="approve" data-action="pending" data-id="${esc(x.id)}">재승인 대기 상태로 변경</button></div>`;
+      buttons = `<div class="actions">
+        <button class="approve" data-action="pending" data-id="${esc(x.id)}">재승인 대기로 변경</button>
+        <button class="delete" data-action="delete" data-id="${esc(x.id)}">기기 삭제</button>
+      </div>`;
     }
     return `<article class="item">
       <div class="itemtop">
@@ -161,7 +174,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
           <div class="name">${esc(x.salesperson_name)} · ${esc(x.device_name || "기기")}</div>
           <div class="meta">ID: ${esc(x.id)}<br>요청 시각: ${esc(date)}${x.last_access_at ? `<br>최근 접속: ${esc(new Date(x.last_access_at).toLocaleString("ko-KR"))}` : ""}</div>
         </div>
-        <span class="pill">${mode === "pending" ? "승인 대기" : mode === "approved" ? "승인 완료" : "거절 / 차단"}</span>
+        <span class="pill">${esc(statusLabel)}</span>
       </div>
       ${buttons}
     </article>`;
@@ -175,9 +188,15 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     try {
       const data = await callApi({ action: "admin_list", adminToken: getToken() });
       const rows = data.devices || [];
-      fill("pendingList", rows.filter((x) => x.status === "pending"), "pending");
-      fill("approvedList", rows.filter((x) => x.status === "approved"), "approved");
-      fill("blockedList", rows.filter((x) => x.status === "rejected" || x.status === "blocked"), "blocked");
+      const pending = rows.filter((x) => x.status === "pending");
+      const approved = rows.filter((x) => x.status === "approved");
+      const blocked = rows.filter((x) => x.status === "rejected" || x.status === "blocked");
+      fill("pendingList", pending, "pending");
+      fill("approvedList", approved, "approved");
+      fill("blockedList", blocked, "blocked");
+      document.querySelector("#pendingList").closest(".card").querySelector("h2").innerHTML = `승인 대기 요청 <span class="count">${pending.length}</span>`;
+      document.querySelector("#approvedList").closest(".card").querySelector("h2").innerHTML = `승인된 기기 <span class="count">${approved.length}</span>`;
+      document.querySelector("#blockedList").closest(".card").querySelector("h2").innerHTML = `거절 / 차단된 기기 <span class="count">${blocked.length}</span>`;
     } catch (err) {
       showLogin("세션이 만료되었거나 인증에 실패했습니다. 다시 로그인하세요.");
     }
@@ -185,7 +204,12 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 
   async function handleAction(id, nextStatus) {
     try {
-      if (nextStatus === "blocked") {
+      if (nextStatus === "delete") {
+        const row = document.querySelector(`button[data-id="${CSS.escape(id)}"]`)?.closest(".item");
+        const deviceName = row?.querySelector(".name")?.textContent || "선택한 기기";
+        if (!confirm(`${deviceName} 기기를 완전히 삭제할까요?\n\n기기 등록 정보와 해당 기기의 접속 기록이 함께 삭제됩니다. 삭제 후 복구할 수 없습니다.`)) return;
+        await callApi({ action: "admin_delete", adminToken: getToken(), deviceId: id });
+      } else if (nextStatus === "blocked") {
         await callApi({ action: "admin_block", adminToken: getToken(), deviceId: id });
       } else {
         await callApi({ action: "admin_review", adminToken: getToken(), deviceId: id, status: nextStatus });
