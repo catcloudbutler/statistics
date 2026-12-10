@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>광장대리점 실시간 실적</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f4f6fa;
@@ -647,8 +646,6 @@
       font-size: 12px;
       line-height: 1.6;
     }
-    @keyframes gateSpin { to { transform: rotate(360deg); } }
-
     #deviceGate .gate-status {
       padding: 14px;
       border-radius: 14px;
@@ -665,11 +662,8 @@
   <section id="deviceGate" aria-modal="true" role="dialog" aria-label="기기 등록">
     <div class="gate-card">
       <div class="gate-logo">광장</div>
-      <div id="gateChecking" hidden style="padding:22px 10px;text-align:center;">
-        <div aria-hidden="true" style="width:28px;height:28px;margin:0 auto 14px;border:3px solid #e7e5f5;border-top-color:#6554c0;border-radius:50%;animation:gateSpin .8s linear infinite;"></div>
-        <div style="font-size:16px;font-weight:900;color:#162237;">접속 권한 확인 중</div>
-        <p class="gate-muted" style="margin:8px 0 0;">승인된 기기인지 확인하고 있습니다. 잠시만 기다려주세요.</p>
-      </div>
+      <div style="font-size:21px;font-weight:900;color:#162237;margin-bottom:7px">직원 기기 등록</div>
+      <p class="gate-muted" style="margin:0 0 20px">처음 접속한 기기라면 직원명을 입력하고 관리자 승인을 요청해주세요.</p>
       <div id="gateRegisterForm">
         <label for="gateEmployeeName" style="display:block;font-size:13px;font-weight:800;margin:0 0 7px">직원명 *</label>
         <input id="gateEmployeeName" autocomplete="name" placeholder="예: 홍길동" maxlength="30" />
@@ -699,9 +693,6 @@
             <h1 class="header-title">광장대리점 실시간 실적</h1>
             <p class="header-sub">최근 RAW 반영 시각 기준 집계</p>
           </div>
-        </div>
-        <div style="display:none !important;">
-          <button id="openAdminModalBtn" type="button">RAW 반영</button>
         </div>
       </div>
 
@@ -885,51 +876,11 @@
     </nav>
   </div>
 
-  <div id="adminAuthModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-    <div class="sheet-panel modal-narrow">
-      <div class="sheet-handle-wrap"><span class="sheet-handle"></span></div>
-      <div class="sheet-head">
-        <h3 id="authModalTitle" style="font-size:15px;font-weight:800;margin:0;">관리자 전용 인증</h3>
-        <button id="closeAuthModalBtn" type="button" class="close-circle-btn">✕</button>
-      </div>
-      <div class="sheet-body stack-sm">
-        <p style="font-size:12px;color:var(--muted);margin:0;">관리자 암호 인증 후 이용 가능합니다.</p>
-        <input id="adminPasswordInput" type="password" class="field-input" placeholder="관리자 비밀번호 입력" autocomplete="off" />
-        <p id="authErrorMsg" class="hidden" style="font-size:12px;font-weight:700;color:var(--red);margin:0;">⚠️ 비밀번호가 일치하지 않습니다.</p>
-      </div>
-      <div class="sheet-foot" style="justify-content:flex-end;">
-        <button id="cancelAuthBtn" type="button" class="btn-ghost">취소</button>
-        <button id="verifyAdminBtn" type="button" class="btn-primary">인증</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="adminModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminSheetTitle">
-    <div class="sheet-panel">
-      <div class="sheet-handle-wrap"><span class="sheet-handle"></span></div>
-      <div class="sheet-head">
-        <h3 id="adminSheetTitle" style="font-size:15px;font-weight:800;margin:0;">실적 RAW 데이터 반영</h3>
-        <button id="closeAdminModalBtn" type="button" class="close-circle-btn">✕</button>
-      </div>
-      <div class="sheet-body stack-sm">
-        <input id="adminExcelFile" type="file" accept=".xlsx,.xls" class="field-input" />
-        <input id="adminCsvFile" type="file" accept=".csv,.txt,.tsv" class="field-input" />
-        <textarea id="rawTextarea" rows="5" class="field-input" style="font-family:monospace;"></textarea>
-      </div>
-      <div class="sheet-foot">
-        <button id="resetDefaultDataBtn" type="button" class="btn-ghost" style="color:var(--red);">초기화</button>
-        <div style="display:flex;gap:8px;">
-          <button id="cancelAdminModalBtn" type="button" class="btn-ghost">닫기</button>
-          <button id="applyRawDataBtn" type="button" class="btn-primary">즉시 반영</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div id="toastBox"></div>
 
   <script>
     const ACCESS_LOG_URL = 'https://script.google.com/macros/s/AKfycbwxa-AuY_7reF-WxNnWuHoVbLbWiJDwan4Iog2KZ7sL_D7Oupgd7_JT06H3w8GZocNT/exec';
+    const DEVICE_API_URL = "https://omurznudahkqjycniulb.supabase.co/functions/v1/device-api";
     const accessLogger = (() => {
       const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
       const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -1451,11 +1402,9 @@
 
     function renderAll() {
       updateHeader();
-      // 첫 화면은 실시간 현황만 먼저 그립니다. 무거운 상세 탭은 열 때 계산합니다.
       renderOverviewTab();
-      const activePanel = document.querySelector('.tab-panel:not(.hidden)');
-      if (activePanel?.id === 'tab-salesperson') renderSalespersonTab();
-      if (activePanel?.id === 'tab-model') renderModelAnalysisTab();
+      renderSalespersonTab();
+      renderModelAnalysisTab();
     }
 
     function switchTab(tabId) {
@@ -1467,126 +1416,13 @@
       document.querySelectorAll('.tab-panel').forEach(panel => {
         panel.classList.toggle('hidden', panel.id !== tabId);
       });
-      // 상세 통계는 사용자가 해당 메뉴를 열 때 계산해 첫 진입 부담을 줄입니다.
-      if (tabId === 'tab-salesperson') renderSalespersonTab();
-      if (tabId === 'tab-model') renderModelAnalysisTab();
-      if (tabId === 'tab-overview') renderOverviewTab();
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
-    window.jumpToSalespersonTab = (spName) => { state.selectedSalesperson = spName; switchTab('tab-salesperson'); showToast(`'${spName}' 상세 실적 화면으로 이동했습니다.`); };
-    window.jumpToModelTab = (modelName) => { state.expandedModelName = modelName; switchTab('tab-model'); showToast(`'${modelName}' 분석 카드를 열었습니다.`); };
+    window.jumpToSalespersonTab = (spName) => { state.selectedSalesperson = spName; switchTab('tab-salesperson'); renderSalespersonTab(); showToast(`'${spName}' 상세 실적 화면으로 이동했습니다.`); };
+    window.jumpToModelTab = (modelName) => { state.expandedModelName = modelName; switchTab('tab-model'); renderModelAnalysisTab(); showToast(`'${modelName}' 분석 카드를 열었습니다.`); };
     window.selectSpChip = (spName) => { state.selectedSalesperson = spName; renderSalespersonTab(); };
     window.toggleModelAccordion = (modelName) => { state.expandedModelName = state.expandedModelName === modelName ? '' : modelName; renderModelAnalysisTab(); };
-
-    function parseRawTextToRecords(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const parsed = [];
-      for (let i = 0; i < lines.length; i++) {
-        const cols = lines[i].includes('\t') ? lines[i].split('\t').map(c => c.trim()) : lines[i].split(',').map(c => c.trim());
-        if (i === 0 && (cols[0].includes('영업사원') || cols[2]?.includes('거래처'))) continue;
-        if (cols.length < 4) continue;
-        const num = (idx) => { const val = parseInt(String(cols[idx] || '0').replace(/[^0-9-]/g, ''), 10); return isNaN(val) ? 0 : Math.max(0, val); };
-        parsed.push({
-          salesperson: cols[0] || '미지정 사원', region: cols[1] || '광장권역', store: cols[2] || '일반거래처', model: cols[3] || '기타단말',
-          신규: num(4), MNP: num(5), 기변: num(6), 중고신규: num(7), 중고MNP: num(8), 중고기변: num(9),
-          internet: num(10), tv: num(11), stock: cols[12] !== undefined ? num(12) : 5
-        });
-      }
-      return parsed;
-    }
-
-    function parseWorkbookToRecords(workbook) {
-      const readRows = (sheetName) => {
-        const sheet = workbook.Sheets[sheetName];
-        if (!sheet) throw new Error(`'${sheetName}' 시트를 찾을 수 없습니다.`);
-        return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
-      };
-      const clean = (v) => String(v ?? '').trim();
-      const num = (v) => { const n = Number(String(v ?? '0').replace(/,/g, '').trim()); return Number.isFinite(n) ? Math.max(0, n) : 0; };
-      const norm = (v) => clean(v).replace(/\s+/g, '');
-      const recordsMap = new Map();
-      const modelStocks = new Map();
-      const modelStockBySp = new Map();
-      const validTypes = new Set(['신규', 'MNP', '기변', '중고신규', '중고MNP', '중고기변']);
-      const usedTypes = new Set(['중고신규', '중고MNP', '중고기변']);
-      const teamSet = new Set(TEAM_SALESPERSONS);
-      const isCountedSp = (sp) => teamSet.has(sp) || isMagiTeam(sp);
-
-      const stockRows = readRows('재고');
-      const stockKey = (sp, store, model, color) => `${norm(sp)}__${norm(store)}__${norm(model)}__${norm(color)}`;
-      for (let i = 1; i < stockRows.length; i++) {
-        const row = stockRows[i] || [];
-        const sp = clean(row[6]), store = clean(row[10]), model = clean(row[13]), color = clean(row[16]), qty = num(row[17]);
-        if (!sp || !store || !model || [sp, store, model].includes('#N/A')) continue;
-        const k = stockKey(sp, store, model, color);
-        modelStocks.set(k, (modelStocks.get(k) || 0) + qty);
-        if (teamSet.has(sp)) {
-          const spModelKey = `${clean(sp)}__${norm(model)}`;
-          modelStockBySp.set(spModelKey, (modelStockBySp.get(spModelKey) || 0) + qty);
-        }
-      }
-      const getStock = (sp, store, model, color) => (sp && store && model) ? (modelStocks.get(stockKey(sp, store, model, color)) || 0) : 0;
-
-      const getRecord = (sp, store, pcode, model, modelKey, color, representativeModel = '') => {
-        const key = `${sp}__${pcode}__${store}__${model}__${color}`;
-        if (!recordsMap.has(key)) {
-          recordsMap.set(key, {
-            salesperson: sp, region: '광장권역', store, pcode,
-            model: color && model !== '중고가입' ? `${model} (${color})` : model,
-            representativeModel, modelKey,
-            신규: 0, MNP: 0, 기변: 0, 중고신규: 0, 중고MNP: 0, 중고기변: 0,
-            internet: 0, tv: 0, tvDongpan: 0, internetDongpan: 0, internetSingle: 0,
-            color, stock: 0
-          });
-        }
-        return recordsMap.get(key);
-      };
-
-      const liveRows = readRows('실시간');
-      for (let i = 1; i < liveRows.length; i++) {
-        const row = liveRows[i] || [];
-        if (clean(row[0]) !== '도매') continue;
-        const type = clean(row[8]);
-        if (!type || type === '허수' || !validTypes.has(type)) continue;
-        const store = clean(row[11]), pcode = clean(row[13]);
-        const sp = isMagiTeam(clean(row[14])) ? '마기팀' : clean(row[14]);
-        const sourceModel = clean(row[33]), representativeModel = clean(row[18]), color = clean(row[34]);
-        if (!isCountedSp(sp) || !store || store === '#N/A') continue;
-        const isUsedPlaceholder = usedTypes.has(type);
-        const model = isUsedPlaceholder ? '중고가입' : (sourceModel || '모델미기재');
-        const modelKey = isUsedPlaceholder ? '' : sourceModel;
-        const record = getRecord(sp, store, pcode, model, modelKey, color, isUsedPlaceholder ? '' : (representativeModel || sourceModel || model));
-        record[type] += 1;
-      }
-
-      const wireRows = readRows('유선');
-      for (let i = 1; i < wireRows.length; i++) {
-        const row = wireRows[i] || [];
-        const sp = isMagiTeam(clean(row[0])) ? '마기팀' : clean(row[0]);
-        const store = clean(row[1]), pcode = clean(row[9]), type = clean(row[3]), dongpanFlag = clean(row[24]).toUpperCase();
-        if (!isCountedSp(sp) || !store || store === '#N/A') continue;
-        if (type !== '초고속' && type !== 'IPTV') continue;
-        const record = getRecord(sp, store, pcode, '유선', '', '');
-        if (type === '초고속') {
-          record.internet += 1;
-          if (dongpanFlag === 'Y') record.internetDongpan += 1;
-          else record.internetSingle += 1;
-        }
-        if (type === 'IPTV') {
-          record.tv += 1;
-          if (dongpanFlag === 'Y') record.tvDongpan += 1;
-        }
-      }
-
-      const records = [...recordsMap.values()];
-      records.modelStockBySp = modelStockBySp;
-      for (let i = 0; i < records.length; i++) {
-        const r = records[i];
-        r.stock = r.modelKey ? getStock(r.salesperson, r.store, r.modelKey, r.color) : 0;
-      }
-      return records;
-    }
 
     function showToast(msg) {
       const box = document.getElementById('toastBox');
@@ -1599,30 +1435,34 @@
 
     async function loadPublishedWorkbook() {
       try {
-        const workbookUrl = new URL('./실시간raw.xlsx', window.location.href);
-        const response = await fetch(workbookUrl.toString());
-        if (!response.ok) throw new Error(`실시간raw.xlsx를 가져오지 못했습니다. (HTTP ${response.status})`);
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const workbook = XLSX.read(bytes, { type: 'array', cellDates: false });
-        const parsed = parseWorkbookToRecords(workbook);
-        if (!parsed.length) throw new Error('엑셀에서 집계할 데이터가 없습니다.');
-        state.records = parsed;
+        const deviceToken = localStorage.getItem('gwangjang_device_token_v1') || '';
+        if (!deviceToken) throw new Error('기기 인증 정보가 없습니다. 다시 등록해 주세요.');
 
-        const modifiedHeader = response.headers.get('last-modified');
-        let uploadedAt = modifiedHeader ? new Date(modifiedHeader) : null;
-        if (!uploadedAt || isNaN(uploadedAt.getTime())) {
-          const propDate = workbook.Props && workbook.Props.ModifiedDate;
-          uploadedAt = propDate ? new Date(propDate) : null;
+        const response = await fetch(DEVICE_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'dashboard_data', deviceToken })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) {
+          throw new Error(data.message || `실적 데이터를 불러오지 못했습니다. (HTTP ${response.status})`);
         }
-        state.lastRawUploadedAt = (uploadedAt && !isNaN(uploadedAt.getTime()))
-          ? formatKoreanTimestamp(uploadedAt)
-          : '업로드 시각 확인 불가';
+        if (!Array.isArray(data.records) || !data.records.length) {
+          throw new Error('서버에 반영된 실적 데이터가 없습니다. 관리자에게 문의해 주세요.');
+        }
+
+        state.records = data.records;
+        state.records.modelStockBySp = new Map(Object.entries(data.modelStockBySp || {}));
+        const updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
+        state.lastRawUploadedAt = (updatedAt && !isNaN(updatedAt.getTime()))
+          ? formatKoreanTimestamp(updatedAt)
+          : '최근 반영 시각 확인 불가';
         renderAll();
       } catch (err) {
-        console.error('GitHub workbook load failed:', err);
-        state.lastRawUploadedAt = '업로드 시각 확인 불가';
+        console.error('Secure dashboard data load failed:', err);
+        state.lastRawUploadedAt = '데이터 불러오기 실패';
         document.getElementById('lastRawTimestampText').textContent = state.lastRawUploadedAt;
-        showToast(`⚠️ 엑셀 연동 실패: ${err.message || '파일을 확인해주세요.'}`);
+        showToast(`⚠️ ${err.message || '실적 데이터를 불러오지 못했습니다.'}`);
       }
     }
 
@@ -1646,110 +1486,10 @@
         renderSalespersonTab();
       });
 
-      const authModal = document.getElementById('adminAuthModal');
-      const adminModal = document.getElementById('adminModal');
-      const pwInput = document.getElementById('adminPasswordInput');
-      const authError = document.getElementById('authErrorMsg');
-
-      const closeAuthModal = () => { authModal.classList.remove('open'); pwInput.value = ''; authError.classList.add('hidden'); };
-      if (sessionStorage.getItem('gwangjang_admin_token_v1')) state.isAdminAuthenticated = true;
-      const closeAdminModal = () => adminModal.classList.remove('open');
-
-      document.getElementById('openAdminModalBtn').addEventListener('click', () => {
-        if (state.isAdminAuthenticated) adminModal.classList.add('open');
-        else { authError.classList.add('hidden'); pwInput.value = ''; authModal.classList.add('open'); }
-      });
-
-      const ADMIN_API_URL = "https://omurznudahkqjycniulb.supabase.co/functions/v1/device-api";
-      const ADMIN_TOKEN_KEY = "gwangjang_admin_token_v1";
-      let adminLoginInProgress = false;
-
-      const handleVerifyPassword = async () => {
-        if (adminLoginInProgress) return;
-        const password = pwInput.value;
-        if (!password) {
-          authError.textContent = '관리자 비밀번호를 입력해주세요.';
-          authError.classList.remove('hidden');
-          return;
-        }
-        const verifyBtn = document.getElementById('verifyAdminBtn');
-        adminLoginInProgress = true;
-        verifyBtn.disabled = true;
-        verifyBtn.textContent = '확인 중...';
-        try {
-          const response = await fetch(ADMIN_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'admin_login', password })
-          });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok || !result.ok || !result.token) {
-            throw new Error(result.message || '관리자 인증에 실패했습니다.');
-          }
-          sessionStorage.setItem(ADMIN_TOKEN_KEY, result.token);
-          state.isAdminAuthenticated = true;
-          authError.classList.add('hidden');
-          closeAuthModal();
-          adminModal.classList.add('open');
-        } catch (err) {
-          authError.textContent = err.message || '관리자 인증에 실패했습니다.';
-          authError.classList.remove('hidden');
-          pwInput.select();
-        } finally {
-          adminLoginInProgress = false;
-          verifyBtn.disabled = false;
-          verifyBtn.textContent = '인증';
-        }
-      };
-
-      document.getElementById('verifyAdminBtn').addEventListener('click', handleVerifyPassword);
-      pwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleVerifyPassword(); });
-      document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
-      document.getElementById('cancelAuthBtn').addEventListener('click', closeAuthModal);
-      document.getElementById('closeAdminModalBtn').addEventListener('click', closeAdminModal);
-      document.getElementById('cancelAdminModalBtn').addEventListener('click', closeAdminModal);
-
-      document.getElementById('adminExcelFile').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const workbook = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellDates: false });
-            const parsed = parseWorkbookToRecords(workbook);
-            if (!parsed.length) return showToast('⚠️ 집계할 데이터가 없습니다.');
-            window.__pendingWorkbookRecords = parsed;
-            showToast(`'${file.name}' 분석 완료 (${parsed.length}건)`);
-          } catch (err) {
-            showToast(`⚠️ 엑셀 읽기 실패: ${err.message || ''}`);
-          }
-        };
-        reader.readAsArrayBuffer(file);
-      });
-
-      document.getElementById('applyRawDataBtn').addEventListener('click', () => {
-        const parsed = window.__pendingWorkbookRecords || parseRawTextToRecords(document.getElementById('rawTextarea').value);
-        if (!parsed.length) return showToast('⚠️ 유효한 데이터 행이 없습니다.');
-        state.records = parsed;
-        window.__pendingWorkbookRecords = null;
-        state.lastRawUploadedAt = formatKoreanTimestamp(new Date());
-        renderAll();
-        closeAdminModal();
-        showToast(`✓ ${state.lastRawUploadedAt} 완료`);
-      });
-
-      document.getElementById('resetDefaultDataBtn').addEventListener('click', () => {
-        state.records = [];
-        window.__pendingWorkbookRecords = null;
-        renderAll();
-        closeAdminModal();
-      });
-
       let dashboardStarted = false;
       window.__startDashboard = () => {
         if (dashboardStarted) return;
         dashboardStarted = true;
-        renderAll();
         loadPublishedWorkbook();
       };
     });
@@ -1757,192 +1497,64 @@
 
   <script>
   (() => {
-    const API_URL = "https://omurznudahkqjycniulb.supabase.co/functions/v1/device-api";
+    const API_URL = DEVICE_API_URL;
     const DEVICE_TOKEN_KEY = "gwangjang_device_token_v1";
-    const APPROVAL_CACHE_KEY = "gwangjang_device_approval_cache_v1";
-    // 승인 캐시는 12시간 동안 빠른 진입에 사용하고, 진입 직후 서버에서 다시 확인합니다.
-    const APPROVAL_CACHE_TTL = 12 * 60 * 60 * 1000;
-    const RECHECK_INTERVAL = 5 * 60 * 1000;
     const $ = (id) => document.getElementById(id);
     const gate = $("deviceGate");
     if (!gate) return;
 
-    let dashboardStarted = false;
-    let checkInProgress = false;
-    let lastCheckAt = 0;
-
-    const readStorage = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
-    const writeStorage = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
-    const removeStorage = (key) => { try { localStorage.removeItem(key); } catch (_) {} };
-
-    const getValidApprovalCache = (token) => {
-      try {
-        const cache = JSON.parse(readStorage(APPROVAL_CACHE_KEY) || "null");
-        if (!cache || cache.approved !== true || cache.token !== token) return false;
-        const age = Date.now() - Number(cache.approvedAt || 0);
-        return Number.isFinite(age) && age >= 0 && age <= APPROVAL_CACHE_TTL;
-      } catch (_) { return false; }
-    };
-
-    const saveApprovalCache = (token) => {
-      writeStorage(APPROVAL_CACHE_KEY, JSON.stringify({ approved: true, token, approvedAt: Date.now() }));
-    };
-
-    const clearApprovalCache = () => removeStorage(APPROVAL_CACHE_KEY);
-
     const show = (mode) => {
-      $("gateChecking").hidden = mode !== "checking";
       $("gateRegisterForm").hidden = mode !== "form";
       $("gateWaiting").hidden = mode !== "waiting";
       $("gateRejected").hidden = mode !== "rejected";
       gate.style.display = mode === "approved" ? "none" : "flex";
     };
 
-    const startDashboard = () => {
-      if (dashboardStarted) return;
-      dashboardStarted = true;
-      show("approved");
-      const launch = () => {
-        if (typeof window.__startDashboard === "function") window.__startDashboard();
-      };
-      // 캐시 진입은 DOMContentLoaded보다 먼저 실행될 수 있으므로 메인 스크립트 초기화를 기다립니다.
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", launch, { once: true });
-      } else {
-        launch();
-      }
-    };
-
     async function callApi(payload) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        });
-        return await res.json().catch(() => ({}));
-      } finally {
-        clearTimeout(timeoutId);
-      }
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      return res.json().catch(() => ({}));
     }
 
-    async function check(options = {}) {
-      const { background = false, force = false } = options;
-      const token = readStorage(DEVICE_TOKEN_KEY);
-      if (!token) {
-        clearApprovalCache();
-        show("form");
-        return false;
+    async function check() {
+      const token = localStorage.getItem(DEVICE_TOKEN_KEY);
+      if (!token) { show("form"); return false; }
+
+      const res = await callApi({ action: "device_check", deviceToken: token });
+      if (res.ok && res.status === "approved") {
+        show("approved");
+        if (typeof window.__startDashboard === "function") window.__startDashboard();
+        return true;
       }
-
-      if (checkInProgress) return false;
-      if (!force && Date.now() - lastCheckAt < RECHECK_INTERVAL) return true;
-      checkInProgress = true;
-      lastCheckAt = Date.now();
-
-      // 캐시가 없는 첫 접속에서만 확인 중 화면을 표시합니다.
-      if (!background && !dashboardStarted) show("checking");
-
-      try {
-        const res = await callApi({ action: "device_check", deviceToken: token });
-
-        if (res.ok && res.status === "approved") {
-          saveApprovalCache(token);
-          startDashboard();
-          return true;
-        }
-
-        if (res.status === "unknown") {
-          clearApprovalCache();
-          removeStorage(DEVICE_TOKEN_KEY);
-          show("form");
-          return false;
-        }
-
-        if (res.status === "rejected" || res.status === "blocked") {
-          clearApprovalCache();
-          show("rejected");
-          return false;
-        }
-
-        // 승인 대기 상태가 명확히 확인되면 이전 캐시 승인을 폐기합니다.
-        if (res.status === "pending") {
-          clearApprovalCache();
-          const nameText = res.salespersonName ? `${res.salespersonName}님의 ` : "";
-          $("gateStatusText").textContent = res.message || `${nameText}기기 등록 요청이 관리자 승인 대기 중입니다.`;
-          show("waiting");
-          return false;
-        }
-
-        // 서버 오류나 예상하지 못한 응답은 일시적 장애로 취급해 유효한 캐시를 유지합니다.
-        throw new Error(res.message || "승인 상태를 확인하지 못했습니다.");
-      } catch (err) {
-        console.warn("기기 승인 상태 재확인 실패:", err);
-        // 이미 캐시 승인으로 진입한 기기는 일시적인 통신 장애만으로 화면을 닫지 않습니다.
-        if (!dashboardStarted) {
-          $("gateStatusText").textContent = "서버 연결이 원활하지 않습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.";
-          show("waiting");
-        }
-        return dashboardStarted;
-      } finally {
-        checkInProgress = false;
-      }
+      if (res.status === "unknown") { localStorage.removeItem(DEVICE_TOKEN_KEY); show("form"); return false; }
+      if (res.status === "rejected" || res.status === "blocked") { show("rejected"); return false; }
+      const nameText = res.salespersonName ? `${res.salespersonName}님의 ` : "";
+      $("gateStatusText").textContent = res.message || `${nameText}기기 등록 요청이 관리자 승인 대기 중입니다.`;
+      show("waiting");
+      return false;
     }
 
-    let registrationInProgress = false;
     $("gateRequestBtn").addEventListener("click", async () => {
-      if (registrationInProgress) return;
       const salespersonName = $("gateEmployeeName").value.trim();
       const deviceName = $("gateDeviceAlias").value.trim() || `${salespersonName} 기기`;
       if (!salespersonName) { alert("직원명을 입력해주세요."); $("gateEmployeeName").focus(); return; }
-      const btn = $("gateRequestBtn");
-      registrationInProgress = true;
-      btn.disabled = true;
-      btn.textContent = "등록 요청 중...";
-      try {
-        const res = await callApi({ action: "device_register", salespersonName, deviceName });
-        if (res.ok && res.deviceToken) {
-          writeStorage(DEVICE_TOKEN_KEY, res.deviceToken);
-          clearApprovalCache();
-          await check({ force: true });
-        } else {
-          alert(res.message || "등록 요청에 실패했습니다.");
-        }
-      } catch (err) {
-        alert("등록 요청 중 통신 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
-      } finally {
-        registrationInProgress = false;
-        btn.disabled = false;
-        btn.textContent = "기기 등록 승인 요청";
+      const res = await callApi({ action: "device_register", salespersonName, deviceName });
+      if (res.ok && res.deviceToken) {
+        localStorage.setItem(DEVICE_TOKEN_KEY, res.deviceToken);
+        await check();
+      } else {
+        alert(res.message || "등록 요청에 실패했습니다.");
       }
     });
 
-    $("gateRefreshBtn").addEventListener("click", () => check({ force: true }));
-    $("gateRetryBtn").addEventListener("click", () => {
-      removeStorage(DEVICE_TOKEN_KEY);
-      clearApprovalCache();
-      show("form");
-    });
+    $("gateRefreshBtn").addEventListener("click", check);
+    $("gateRetryBtn").addEventListener("click", () => { localStorage.removeItem(DEVICE_TOKEN_KEY); show("form"); });
 
-    // 마지막 승인 기록이 유효하면 서버 응답을 기다리지 않고 통계 화면부터 띄웁니다.
-    const initialToken = readStorage(DEVICE_TOKEN_KEY);
-    const hasFreshCache = !!initialToken && getValidApprovalCache(initialToken);
-    if (hasFreshCache) {
-      startDashboard();
-      check({ background: true, force: true });
-    } else {
-      check({ force: true });
-    }
-
-    // 탭으로 돌아왔을 때도 매번 확인하지 않고, 5분 이상 지났을 때만 재확인합니다.
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && dashboardStarted && Date.now() - lastCheckAt >= RECHECK_INTERVAL) {
-        check({ background: true, force: true });
-      }
-    });
+    check();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   })();
   </script>
 </body>
