@@ -41,6 +41,15 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 .settings-card[open] summary:after{content:"－"}
 .settings-content{padding:0 22px 22px}
 .file-list{margin-top:10px;padding:12px;border-radius:12px;background:#f7f8fb;font-size:13px;line-height:1.8;color:#596579;white-space:pre-line}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;position:sticky;top:8px;z-index:5;background:#f3f5f9;padding:6px;border-radius:14px}
+.tab-btn{background:#e9edf4;color:#526078;padding:13px 8px;border:1px solid #e0e5ed}
+.tab-btn.active{background:#6554c0;color:#fff;border-color:#6554c0}
+.panel{display:none}.panel.active{display:block}
+.danger-outline{background:#fff;color:#b42336;border:1px solid #f1c8ce;width:100%;padding:12px;margin-top:8px}
+.ref-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.ref-meta div{background:#f7f8fb;border-radius:12px;padding:10px}
+.ref-meta small{display:block;color:#748197;font-size:11px;margin-bottom:4px}
+.ref-meta strong{font-size:13px;overflow-wrap:anywhere}
 @media(max-width:480px){body{padding:12px}.card{padding:18px}.itemtop{display:block}.pill{display:inline-block;margin-top:8px}.settings-card summary{padding:18px}.settings-content{padding:0 18px 18px}}
 </style>
 </head>
@@ -64,41 +73,55 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
   </section>
 
   <section id="dashboard" class="hidden">
-    <details id="referenceSettings" class="card settings-card">
-      <summary>기준정보 설정 · 기초raw.xlsx (변경 시에만)</summary>
-      <div class="settings-content">
-        <p class="muted">기초raw.xlsx는 영업사원·모델·거래처 등 기준정보가 바뀔 때만 교체합니다. Supabase 비공개 저장소에 보관되며 영업사원 대시보드로 전달되지 않습니다. 매일 업로드할 필요가 없습니다.</p>
-        <div id="referenceStatus" class="muted" style="margin:8px 0 12px">기준정보 등록 여부 확인 중...</div>
-        <label for="referenceFile">기초raw.xlsx</label>
-        <input id="referenceFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        <button id="saveReferenceBtn" type="button" class="primary">기초raw 기준정보 저장 / 교체</button>
-        <p id="referenceUploadStatus" class="muted" aria-live="polite"></p>
-      </div>
-    </details>
-
-    <div class="card">
-      <h2>① 매일 실시간 데이터 반영</h2>
-      <p class="muted">매일 오후 2시·4시·6시에 받은 원본 엑셀 3개를 한 번에 선택하세요. 파일명으로 실시간 판매·유선 판매·재고를 자동 구분한 뒤 서버에서 저장된 기초raw 기준정보와 결합해 집계합니다. 직원에게는 집계 JSON만 제공되며 원본 엑셀은 임시 처리 후 삭제됩니다.</p>
-      <label for="dailyFiles">원본 엑셀 3개 동시 선택 (.xlsx)</label>
-      <input id="dailyFiles" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-      <div id="dailyFileList" class="file-list" aria-live="polite">아직 파일을 선택하지 않았습니다.</div>
-      <button id="publishDailyBtn" type="button" class="primary">원본 3개 업로드 및 대시보드 반영</button>
-      <p id="publishStatus" class="muted" aria-live="polite"></p>
+    <div class="tabs" role="tablist" aria-label="관리자 메뉴">
+      <button type="button" class="tab-btn active" data-tab="devices" role="tab" aria-selected="true">기기 승인</button>
+      <button type="button" class="tab-btn" data-tab="reference" role="tab" aria-selected="false">기준정보</button>
+      <button type="button" class="tab-btn" data-tab="daily" role="tab" aria-selected="false">데이터 반영</button>
     </div>
 
-    <div class="card">
-      <div class="topline">
-        <h2 style="margin:0">승인 대기 요청</h2>
-        <div>
-          <button id="refreshBtn" type="button" class="logout">새로고침</button>
-          <button id="logoutBtn" type="button" class="logout">로그아웃</button>
+    <div id="devicesPanel" class="panel active" role="tabpanel">
+      <div class="card">
+        <div class="topline">
+          <h2 style="margin:0">승인 대기 요청</h2>
+          <div>
+            <button id="refreshBtn" type="button" class="logout">새로고침</button>
+            <button id="logoutBtn" type="button" class="logout">로그아웃</button>
+          </div>
         </div>
+        <p class="muted">영업사원 기기에서 등록 요청한 목록입니다.</p>
+        <div id="pendingList"></div>
       </div>
-      <p class="muted">영업사원 기기에서 등록 요청한 목록입니다.</p>
-      <div id="pendingList"></div>
+      <div class="card"><h2>승인된 기기</h2><div id="approvedList"></div></div>
+      <div class="card"><h2>거절 / 차단된 기기</h2><div id="blockedList"></div></div>
     </div>
-    <div class="card"><h2>승인된 기기</h2><div id="approvedList"></div></div>
-    <div class="card"><h2>거절 / 차단된 기기</h2><div id="blockedList"></div></div>
+
+    <div id="referencePanel" class="panel" role="tabpanel">
+      <details id="referenceSettings" class="card settings-card" open>
+        <summary>기준정보 설정 · 기초raw.xlsx (변경 시에만)</summary>
+        <div class="settings-content">
+          <p class="muted">기초raw.xlsx는 영업사원·모델·거래처 등 기준정보가 바뀔 때만 교체합니다. Supabase 비공개 저장소에 보관되며 영업사원 대시보드로 전달되지 않습니다. 매일 업로드할 필요가 없습니다.</p>
+          <div id="referenceStatus" class="muted" style="margin:8px 0 12px">기준정보 등록 여부 확인 중...</div>
+          <div id="referenceMeta" class="ref-meta hidden"></div>
+          <label for="referenceFile">새 기초raw.xlsx 파일</label>
+          <input id="referenceFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+          <button id="saveReferenceBtn" type="button" class="primary">기초raw 기준정보 저장 / 교체</button>
+          <button id="deleteReferenceBtn" type="button" class="danger-outline hidden">기초raw 삭제</button>
+          <p id="referenceUploadStatus" class="muted" aria-live="polite"></p>
+        </div>
+      </details>
+    </div>
+
+    <div id="dailyPanel" class="panel" role="tabpanel">
+      <div class="card">
+        <h2>① 매일 실시간 데이터 반영</h2>
+        <p class="muted">매일 오후 2시·4시·6시에 받은 원본 엑셀 3개를 한 번에 선택하세요. 파일명으로 실시간 판매·유선 판매·재고를 자동 구분한 뒤 서버에서 저장된 기초raw 기준정보와 결합해 집계합니다. 직원에게는 집계 JSON만 제공되며 원본 엑셀은 임시 처리 후 삭제됩니다.</p>
+        <label for="dailyFiles">원본 엑셀 3개 동시 선택 (.xlsx)</label>
+        <input id="dailyFiles" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <div id="dailyFileList" class="file-list" aria-live="polite">아직 파일을 선택하지 않았습니다.</div>
+        <button id="publishDailyBtn" type="button" class="primary">원본 3개 업로드 및 대시보드 반영</button>
+        <p id="publishStatus" class="muted" aria-live="polite"></p>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -134,7 +157,6 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     $("dashboard").classList.remove("hidden");
     $("loginError").textContent = "";
     loadDevices();
-    loadReferenceStatus();
   }
 
   function showLogin(msg = "") {
@@ -256,15 +278,45 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     }
   }
 
-  async function loadReferenceStatus() {
+  let referenceStatusLoaded = false;
+  async function loadReferenceStatus(force = false) {
+    if (referenceStatusLoaded && !force) return;
+    $("referenceStatus").textContent = "기준정보 등록 여부 확인 중...";
     try {
       const data = await callApi({ action: "admin_reference_status", adminToken: getToken() });
-      $("referenceStatus").textContent = data.exists
-        ? "기초raw 기준정보가 등록되어 있습니다. 새 영업사원·모델·거래처 등이 추가될 때만 새 파일로 교체하세요."
-        : "아직 기준정보가 없습니다. 먼저 기초raw.xlsx를 한 번 등록해야 매일 원본 3개를 처리할 수 있습니다.";
-      if (!data.exists) $("referenceSettings").open = true;
+      referenceStatusLoaded = true;
+      if (data.exists) {
+        $("referenceStatus").textContent = "기초raw 기준정보가 등록되어 있습니다. 새 영업사원·모델·거래처 등이 추가될 때만 새 파일로 교체하세요.";
+        $("referenceMeta").classList.remove("hidden");
+        $("referenceMeta").innerHTML = `
+          <div><small>저장 파일명</small><strong>${esc(data.fileName || "기초raw.xlsx")}</strong></div>
+          <div><small>마지막 변경일</small><strong>${esc(data.updatedAt ? new Date(data.updatedAt).toLocaleString("ko-KR") : "정보 없음")}</strong></div>
+          <div><small>최초 등록일</small><strong>${esc(data.createdAt ? new Date(data.createdAt).toLocaleString("ko-KR") : "정보 없음")}</strong></div>
+          <div><small>등록 상태</small><strong>등록 완료</strong></div>`;
+        $("deleteReferenceBtn").classList.remove("hidden");
+      } else {
+        $("referenceStatus").textContent = "아직 기준정보가 없습니다. 먼저 기초raw.xlsx를 등록해야 매일 원본 3개를 처리할 수 있습니다.";
+        $("referenceMeta").classList.add("hidden");
+        $("deleteReferenceBtn").classList.add("hidden");
+      }
     } catch (err) {
       $("referenceStatus").textContent = `기준정보 상태 확인 실패: ${err.message}`;
+    }
+  }
+
+  async function deleteReference() {
+    if (!confirm("Supabase 비공개 저장소에 보관된 기초raw.xlsx를 삭제할까요?\n\n삭제하면 새 기초raw를 다시 등록하기 전까지 매일 데이터 반영을 할 수 없습니다. 현재 직원 대시보드에 게시된 집계 데이터는 유지됩니다.")) return;
+    const btn = $("deleteReferenceBtn");
+    btn.disabled = true;
+    $("referenceUploadStatus").textContent = "기초raw 삭제 중...";
+    try {
+      const data = await callApi({ action: "admin_delete_reference_workbook", adminToken: getToken() });
+      $("referenceUploadStatus").textContent = data.message || "기초raw가 삭제되었습니다.";
+      await loadReferenceStatus(true);
+    } catch (err) {
+      $("referenceUploadStatus").textContent = `삭제 오류: ${err.message}`;
+    } finally {
+      btn.disabled = false;
     }
   }
 
@@ -286,7 +338,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       uploadId = "";
       $("referenceUploadStatus").textContent = done.message || "기초raw 기준정보 저장 완료";
       $("referenceFile").value = "";
-      await loadReferenceStatus();
+      await loadReferenceStatus(true);
     } catch (err) {
       $("referenceUploadStatus").textContent = `오류: ${err.message || "기준정보 저장 실패"}`;
     } finally {
@@ -377,6 +429,20 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
   $("logoutBtn").addEventListener("click", () => showLogin(""));
   $("adminPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
   $("saveReferenceBtn").addEventListener("click", saveReference);
+  $("deleteReferenceBtn").addEventListener("click", deleteReference);
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll("[data-tab]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
+      $(`${tab}Panel`).classList.add("active");
+      if (tab === "reference") loadReferenceStatus();
+    });
+  });
   $("publishDailyBtn").addEventListener("click", publishDaily);
   $("dailyFiles").addEventListener("change", updateDailyFileList);
 
