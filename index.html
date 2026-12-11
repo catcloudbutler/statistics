@@ -1646,8 +1646,10 @@
       const salespersonName = $("gateEmployeeName").value.trim();
       const deviceName = $("gateDeviceAlias").value.trim() || `${salespersonName} 기기`;
       if (!salespersonName) { alert("직원명을 입력해주세요."); $("gateEmployeeName").focus(); return; }
-      const res = await callApi({ action: "device_register", salespersonName, deviceName });
-      if (res.ok && res.deviceToken) {
+      const result = await callApi({ action: "device_register", salespersonName, deviceName });
+      const res = result.data || {};
+      if (result.httpOk && res.ok && res.deviceToken) {
+        // 서버 응답은 { httpOk, data } 형태이므로 실제 토큰은 data 안에서 읽어야 합니다.
         localStorage.setItem(DEVICE_TOKEN_KEY, res.deviceToken);
         await check();
       } else {
