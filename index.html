@@ -1547,6 +1547,20 @@
         }
         if (applyDashboardData(data)) writeDashboardCache(data);
       };
+
+      // 승인 확인 응답이 DOMContentLoaded보다 먼저 도착한 경우 보관해 두었다가
+      // 대시보드 초기화 함수가 준비된 직후 적용합니다.
+      if (window.__pendingBootstrapResponse) {
+        const pending = window.__pendingBootstrapResponse;
+        window.__pendingBootstrapResponse = null;
+        try {
+          window.__applyDashboardResponse(pending);
+        } catch (err) {
+          console.error('Pending bootstrap dashboard apply failed:', err);
+          showToast(err.message || '실적 데이터를 화면에 표시하지 못했습니다.');
+        }
+      }
+
       let dashboardStarted = false;
       window.__startDashboard = () => {
         if (dashboardStarted) return;
@@ -1595,6 +1609,9 @@
         if (result.httpOk && res.ok && res.status === "approved") {
           if (typeof window.__applyDashboardResponse === "function") {
             window.__applyDashboardResponse(res);
+          } else {
+            // DOMContentLoaded 전 응답 도착 시 유실되지 않도록 임시 보관합니다.
+            window.__pendingBootstrapResponse = res;
           }
           show("approved");
           return true;
