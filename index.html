@@ -1433,10 +1433,57 @@
       setTimeout(() => { el.remove(); }, 2500);
     }
 
+    const DASHBOARD_CACHE_KEY = 'gwangjang_dashboard_cache_v1';
+    const DASHBOARD_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+
+    function applyDashboardData(data) {
+      if (!data || !Array.isArray(data.records) || !data.records.length) return false;
+      state.records = data.records;
+      state.records.modelStockBySp = new Map(Object.entries(data.modelStockBySp || {}));
+      const updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
+      state.lastRawUploadedAt = (updatedAt && !isNaN(updatedAt.getTime()))
+        ? formatKoreanTimestamp(updatedAt)
+        : '최근 반영 시각 확인 불가';
+      renderAll();
+      return true;
+    }
+
+    function readDashboardCache() {
+      try {
+        const raw = localStorage.getItem(DASHBOARD_CACHE_KEY);
+        if (!raw) return null;
+        const cached = JSON.parse(raw);
+        if (!cached || !cached.savedAt || !cached.data) return null;
+        if (Date.now() - cached.savedAt > DASHBOARD_CACHE_MAX_AGE) return null;
+        return cached.data;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeDashboardCache(data) {
+      try {
+        localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+      } catch (err) {
+        // Storage quota/private-mode failures must never block the live dashboard.
+        console.warn('Dashboard cache could not be saved:', err);
+      }
+    }
+
     async function loadPublishedWorkbook() {
+      let displayedCache = false;
       try {
         const deviceToken = localStorage.getItem('gwangjang_device_token_v1') || '';
         if (!deviceToken) throw new Error('기기 인증 정보가 없습니다. 다시 등록해 주세요.');
+
+        // The device approval check has already succeeded. Show only the previously
+        // published aggregate dashboard data while the latest secure request runs.
+        const cachedData = readDashboardCache();
+        if (cachedData && applyDashboardData(cachedData)) {
+          displayedCache = true;
+          const stamp = document.getElementById('lastRawTimestampText');
+          if (stamp) stamp.textContent = `${state.lastRawUploadedAt} · 최신 데이터 확인 중`;
+        }
 
         const response = await fetch(DEVICE_API_URL, {
           method: 'POST',
@@ -1451,18 +1498,20 @@
           throw new Error('서버에 반영된 실적 데이터가 없습니다. 관리자에게 문의해 주세요.');
         }
 
-        state.records = data.records;
-        state.records.modelStockBySp = new Map(Object.entries(data.modelStockBySp || {}));
-        const updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
-        state.lastRawUploadedAt = (updatedAt && !isNaN(updatedAt.getTime()))
-          ? formatKoreanTimestamp(updatedAt)
-          : '최근 반영 시각 확인 불가';
-        renderAll();
+        if (applyDashboardData(data)) {
+          writeDashboardCache(data);
+        }
       } catch (err) {
         console.error('Secure dashboard data load failed:', err);
-        state.lastRawUploadedAt = '데이터 불러오기 실패';
-        document.getElementById('lastRawTimestampText').textContent = state.lastRawUploadedAt;
-        showToast(`⚠️ ${err.message || '실적 데이터를 불러오지 못했습니다.'}`);
+        if (displayedCache) {
+          const stamp = document.getElementById('lastRawTimestampText');
+          if (stamp) stamp.textContent = `${state.lastRawUploadedAt} · 최신 데이터 연결 실패`;
+          showToast('최신 실적을 확인하지 못해 저장된 최근 데이터를 표시하고 있습니다.');
+        } else {
+          state.lastRawUploadedAt = '데이터 불러오기 실패';
+          document.getElementById('lastRawTimestampText').textContent = state.lastRawUploadedAt;
+          showToast(`⚠️ ${err.message || '실적 데이터를 불러오지 못했습니다.'}`);
+        }
       }
     }
 
