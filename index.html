@@ -655,6 +655,7 @@
       font-size: 14px;
       line-height: 1.6;
     }
+    @keyframes gateSpin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body oncontextmenu="return false;" ondragstart="return false;">
@@ -664,6 +665,11 @@
       <div class="gate-logo">광장</div>
       <div style="font-size:21px;font-weight:900;color:#162237;margin-bottom:7px">직원 기기 등록</div>
       <p class="gate-muted" style="margin:0 0 20px">처음 접속한 기기라면 직원명을 입력하고 관리자 승인을 요청해주세요.</p>
+      <div id="gateFastLoading" hidden style="text-align:center;padding:12px 0 18px">
+        <div style="width:34px;height:34px;border:3px solid #e7e3f7;border-top-color:#6554c0;border-radius:50%;margin:0 auto 13px;animation:gateSpin .8s linear infinite"></div>
+        <div style="font-size:15px;font-weight:800;color:#273449">기기 확인 및 실적 불러오는 중...</div>
+        <p class="gate-muted" style="margin:7px 0 0">승인된 기기인지 확인하고 있습니다.</p>
+      </div>
       <div id="gateRegisterForm">
         <label for="gateEmployeeName" style="display:block;font-size:13px;font-weight:800;margin:0 0 7px">직원명 *</label>
         <input id="gateEmployeeName" autocomplete="name" placeholder="예: 홍길동" maxlength="30" />
@@ -1535,6 +1541,12 @@
         renderSalespersonTab();
       });
 
+      window.__applyDashboardResponse = (data) => {
+        if (!data || !data.ok || !Array.isArray(data.records) || !data.records.length) {
+          throw new Error(data?.message || '서버에 반영된 실적 데이터가 없습니다.');
+        }
+        if (applyDashboardData(data)) writeDashboardCache(data);
+      };
       let dashboardStarted = false;
       window.__startDashboard = () => {
         if (dashboardStarted) return;
@@ -1553,6 +1565,7 @@
     if (!gate) return;
 
     const show = (mode) => {
+      $("gateFastLoading").hidden = mode !== "loading";
       $("gateRegisterForm").hidden = mode !== "form";
       $("gateWaiting").hidden = mode !== "waiting";
       $("gateRejected").hidden = mode !== "rejected";
@@ -1565,25 +1578,51 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      return res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
+      return { httpOk: res.ok, data };
     }
 
     async function check() {
       const token = localStorage.getItem(DEVICE_TOKEN_KEY);
       if (!token) { show("form"); return false; }
 
-      const res = await callApi({ action: "device_check", deviceToken: token });
-      if (res.ok && res.status === "approved") {
-        show("approved");
-        if (typeof window.__startDashboard === "function") window.__startDashboard();
-        return true;
+      // 저장된 토큰이 있는 기기는 등록 폼 대신 가벼운 로딩 화면만 표시합니다.
+      show("loading");
+      try {
+        // 승인 확인 + 최신 집계 데이터 전달을 하나의 서버 요청으로 처리합니다.
+        const result = await callApi({ action: "device_bootstrap", deviceToken: token });
+        const res = result.data;
+        if (result.httpOk && res.ok && res.status === "approved") {
+          show("approved");
+          if (typeof window.__applyDashboardResponse === "function") {
+            window.__applyDashboardResponse(res);
+          }
+          return true;
+        }
+        if (res.status === "unknown") {
+          localStorage.removeItem(DEVICE_TOKEN_KEY);
+          show("form");
+          return false;
+        }
+        if (res.status === "rejected" || res.status === "blocked") {
+          show("rejected");
+          return false;
+        }
+        if (res.status === "approved" && res.message) {
+          show("waiting");
+          $("gateStatusText").textContent = res.message;
+          return false;
+        }
+        const nameText = res.salespersonName ? `${res.salespersonName}님의 ` : "";
+        $("gateStatusText").textContent = res.message || `${nameText}기기 등록 요청이 관리자 승인 대기 중입니다.`;
+        show("waiting");
+        return false;
+      } catch (err) {
+        console.error("Device bootstrap failed:", err);
+        $("gateStatusText").textContent = "서버 연결이 원활하지 않습니다. 잠시 후 다시 확인해 주세요.";
+        show("waiting");
+        return false;
       }
-      if (res.status === "unknown") { localStorage.removeItem(DEVICE_TOKEN_KEY); show("form"); return false; }
-      if (res.status === "rejected" || res.status === "blocked") { show("rejected"); return false; }
-      const nameText = res.salespersonName ? `${res.salespersonName}님의 ` : "";
-      $("gateStatusText").textContent = res.message || `${nameText}기기 등록 요청이 관리자 승인 대기 중입니다.`;
-      show("waiting");
-      return false;
     }
 
     $("gateRequestBtn").addEventListener("click", async () => {
@@ -1603,7 +1642,6 @@
     $("gateRetryBtn").addEventListener("click", () => { localStorage.removeItem(DEVICE_TOKEN_KEY); show("form"); });
 
     check();
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   })();
   </script>
 </body>
