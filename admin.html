@@ -58,11 +58,25 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 
   <section id="dashboard" class="hidden">
     <div class="card">
-      <h2>실적 RAW 데이터 반영</h2>
-      <p class="muted">최신 실시간 RAW 엑셀 파일을 선택하면 비공개 Storage에 업로드하고 서버에서 집계합니다. 직원에게는 엑셀 파일이 전달되지 않습니다.</p>
-      <label for="rawWorkbookFile">최신 RAW 엑셀 파일 (.xlsx)</label>
-      <input id="rawWorkbookFile" type="file" accept=".xlsx,.xls">
-      <button id="publishWorkbookBtn" type="button" class="primary">RAW 업로드 및 대시보드 반영</button>
+      <h2>① 기초raw 기준정보 등록</h2>
+      <p class="muted">기초raw.xlsx는 영업사원·모델·거래처 등 기준정보가 바뀔 때만 교체합니다. 최초 한 번 등록하면 Supabase 비공개 저장소에 보관되어 매일 다시 올릴 필요가 없습니다.</p>
+      <div id="referenceStatus" class="muted" style="margin:8px 0 12px">기준정보 등록 여부 확인 중...</div>
+      <label for="referenceFile">기초raw.xlsx</label>
+      <input id="referenceFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <button id="saveReferenceBtn" type="button" class="primary">기초raw 기준정보 저장 / 교체</button>
+      <p id="referenceUploadStatus" class="muted" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
+      <h2>② 매일 실시간 데이터 반영</h2>
+      <p class="muted">매일 오후 2시·4시·6시에 받은 원본 엑셀 3개를 각각 선택하세요. 서버가 저장된 기초raw 기준정보와 결합해 직접 집계합니다. 직원에게는 집계 JSON만 제공되며 원본 엑셀은 임시 처리 후 삭제됩니다.</p>
+      <label for="liveFile">실시간 판매 원본 (.xlsx)</label>
+      <input id="liveFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <label for="wireFile" style="margin-top:12px">유선 판매 원본 (.xlsx)</label>
+      <input id="wireFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <label for="stockFile" style="margin-top:12px">실시간 재고 원본 (.xlsx)</label>
+      <input id="stockFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <button id="publishDailyBtn" type="button" class="primary">원본 3개 업로드 및 대시보드 반영</button>
       <p id="publishStatus" class="muted" aria-live="polite"></p>
     </div>
 
@@ -114,6 +128,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     $("dashboard").classList.remove("hidden");
     $("loginError").textContent = "";
     loadDevices();
+    loadReferenceStatus();
   }
 
   function showLogin(msg = "") {
@@ -220,50 +235,103 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     }
   }
 
-  async function publishWorkbook() {
-    const file = $("rawWorkbookFile").files[0];
-    if (!file) {
-      $("publishStatus").textContent = "먼저 최신 RAW 엑셀 파일을 선택해 주세요.";
-      return;
+  async function uploadFileToSignedUrl(file, signedUrl, label) {
+    const putRes = await fetch(signedUrl, {
+      method: "PUT",
+      headers: {
+        "x-upsert": "true",
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      },
+      body: file
+    });
+    if (!putRes.ok) {
+      const detail = await putRes.text().catch(() => "");
+      throw new Error(`${label} 업로드 실패 (HTTP ${putRes.status}) ${detail.slice(0,160)}`);
     }
-    if (!/\.xlsx?$/i.test(file.name)) {
-      $("publishStatus").textContent = "엑셀 파일(.xlsx 또는 .xls)만 업로드할 수 있습니다.";
-      return;
-    }
+  }
 
-    const btn = $("publishWorkbookBtn");
-    btn.disabled = true;
-    $("publishStatus").textContent = "1/3 업로드 권한 확인 중...";
+  async function loadReferenceStatus() {
     try {
-      const signed = await callApi({
-        action: "admin_create_upload_url",
-        adminToken: getToken()
-      });
-
-      $("publishStatus").textContent = "2/3 비공개 저장소에 RAW 업로드 중...";
-      const putRes = await fetch(signed.signedUrl, {
-        method: "PUT",
-        headers: {
-          "x-upsert": "true",
-          "Content-Type": file.type || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        },
-        body: file
-      });
-      if (!putRes.ok) {
-        const detail = await putRes.text().catch(() => "");
-        throw new Error(`RAW 업로드 실패 (HTTP ${putRes.status}) ${detail.slice(0,180)}`);
-      }
-
-      $("publishStatus").textContent = "3/3 서버에서 엑셀 집계 중입니다. 잠시만 기다려 주세요...";
-      const done = await callApi({
-        action: "admin_process_workbook",
-        adminToken: getToken()
-      });
-      $("publishStatus").textContent = `완료! ${Number(done.recordCount || 0).toLocaleString()}개 집계 항목이 반영되었습니다. 직원 대시보드는 다음 새로고침부터 최신 데이터가 표시됩니다.`;
-      $("rawWorkbookFile").value = "";
+      const data = await callApi({ action: "admin_reference_status", adminToken: getToken() });
+      $("referenceStatus").textContent = data.exists
+        ? "기초raw 기준정보가 등록되어 있습니다. 새 영업사원·모델·거래처 등이 추가될 때만 새 파일로 교체하세요."
+        : "아직 기준정보가 없습니다. 먼저 기초raw.xlsx를 한 번 등록해야 매일 원본 3개를 처리할 수 있습니다.";
     } catch (err) {
-      $("publishStatus").textContent = `오류: ${err.message || "RAW 반영에 실패했습니다."}`;
+      $("referenceStatus").textContent = `기준정보 상태 확인 실패: ${err.message}`;
+    }
+  }
+
+  async function saveReference() {
+    const file = $("referenceFile").files[0];
+    if (!file) { $("referenceUploadStatus").textContent = "기초raw.xlsx 파일을 선택해 주세요."; return; }
+    if (!/\.xlsx$/i.test(file.name)) { $("referenceUploadStatus").textContent = ".xlsx 파일만 등록할 수 있습니다."; return; }
+    if (file.size > 20 * 1024 * 1024) { $("referenceUploadStatus").textContent = "파일이 20MB를 초과합니다."; return; }
+    const btn = $("saveReferenceBtn");
+    btn.disabled = true;
+    let uploadId = "";
+    try {
+      $("referenceUploadStatus").textContent = "기초raw 업로드 주소 확인 중...";
+      const signed = await callApi({ action: "admin_create_reference_upload_url", adminToken: getToken() });
+      uploadId = signed.uploadId;
+      await uploadFileToSignedUrl(file, signed.signedUrl, "기초raw");
+      $("referenceUploadStatus").textContent = "기준정보 파일 검사 및 비공개 저장 중...";
+      const done = await callApi({ action: "admin_save_reference_workbook", adminToken: getToken(), uploadId });
+      uploadId = "";
+      $("referenceUploadStatus").textContent = done.message || "기초raw 기준정보 저장 완료";
+      $("referenceFile").value = "";
+      await loadReferenceStatus();
+    } catch (err) {
+      $("referenceUploadStatus").textContent = `오류: ${err.message || "기준정보 저장 실패"}`;
     } finally {
+      if (uploadId) {
+        try { await callApi({ action: "admin_cleanup_reference_upload", adminToken: getToken(), uploadId }); }
+        catch (e) { console.warn("reference temp cleanup", e); }
+      }
+      btn.disabled = false;
+    }
+  }
+
+  async function publishDaily() {
+    const files = {
+      live: $("liveFile").files[0],
+      wire: $("wireFile").files[0],
+      stock: $("stockFile").files[0]
+    };
+    if (!files.live || !files.wire || !files.stock) {
+      $("publishStatus").textContent = "실시간 판매·유선 판매·실시간 재고 원본 3개 파일을 모두 선택해 주세요.";
+      return;
+    }
+    for (const [kind, file] of Object.entries(files)) {
+      if (!/\.xlsx$/i.test(file.name)) { $("publishStatus").textContent = `${kind} 파일은 .xlsx 형식이어야 합니다.`; return; }
+      if (file.size > 40 * 1024 * 1024) { $("publishStatus").textContent = `${file.name} 파일이 40MB를 초과합니다.`; return; }
+    }
+    const btn = $("publishDailyBtn");
+    btn.disabled = true;
+    const uploadIds = {};
+    try {
+      $("publishStatus").textContent = "1/3 기준정보 등록 여부 확인 및 업로드 주소 발급 중...";
+      const ref = await callApi({ action: "admin_reference_status", adminToken: getToken() });
+      if (!ref.exists) throw new Error("먼저 위쪽에서 기초raw.xlsx 기준정보를 등록해 주세요.");
+      const signed = await callApi({ action: "admin_create_daily_upload_urls", adminToken: getToken() });
+      const uploads = signed.uploads || {};
+      $("publishStatus").textContent = "2/3 원본 엑셀 3개를 비공개 임시 저장소에 업로드 중...";
+      for (const kind of ["live", "wire", "stock"]) {
+        if (!uploads[kind]?.signedUrl || !uploads[kind]?.uploadId) throw new Error(`${kind} 업로드 주소 발급에 실패했습니다.`);
+        uploadIds[kind] = uploads[kind].uploadId;
+        await uploadFileToSignedUrl(files[kind], uploads[kind].signedUrl, files[kind].name);
+      }
+      $("publishStatus").textContent = "3/3 기초raw 기준정보로 원본 3개를 가공하고 대시보드 집계 중...";
+      const done = await callApi({ action: "admin_process_daily", adminToken: getToken(), uploadIds });
+      Object.keys(uploadIds).forEach(k => delete uploadIds[k]);
+      $("publishStatus").textContent = `완료! ${Number(done.recordCount || 0).toLocaleString()}개 집계 항목이 반영되었습니다. 직원 대시보드는 새로고침하면 최신 데이터를 표시합니다.`;
+      $("liveFile").value = ""; $("wireFile").value = ""; $("stockFile").value = "";
+    } catch (err) {
+      $("publishStatus").textContent = `오류: ${err.message || "원본 3개 파일 반영에 실패했습니다."}`;
+    } finally {
+      for (const [kind, uploadId] of Object.entries(uploadIds)) {
+        try { await callApi({ action: "admin_cleanup_daily_upload", adminToken: getToken(), kind, uploadId }); }
+        catch (e) { console.warn("daily temp cleanup", e); }
+      }
       btn.disabled = false;
     }
   }
@@ -272,7 +340,8 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
   $("refreshBtn").addEventListener("click", loadDevices);
   $("logoutBtn").addEventListener("click", () => showLogin(""));
   $("adminPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
-  $("publishWorkbookBtn").addEventListener("click", publishWorkbook);
+  $("saveReferenceBtn").addEventListener("click", saveReference);
+  $("publishDailyBtn").addEventListener("click", publishDaily);
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]");
