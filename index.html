@@ -1589,15 +1589,14 @@
       // 저장된 토큰이 있는 기기는 등록 폼 대신 가벼운 로딩 화면만 표시합니다.
       show("loading");
       try {
-        // 먼저 승인 여부만 빠르게 확인합니다.
-        // 승인되면 화면을 열고, 대시보드 데이터는 캐시를 먼저 표시한 뒤 최신본을 가져옵니다.
-        const result = await callApi({ action: "device_check", deviceToken: token });
+        // 승인 확인과 최신 집계 데이터 전달을 단일 요청으로 처리합니다.
+        const result = await callApi({ action: "device_bootstrap", deviceToken: token });
         const res = result.data;
         if (result.httpOk && res.ok && res.status === "approved") {
-          show("approved");
-          if (typeof window.__startDashboard === "function") {
-            window.__startDashboard();
+          if (typeof window.__applyDashboardResponse === "function") {
+            window.__applyDashboardResponse(res);
           }
+          show("approved");
           return true;
         }
         if (res.status === "unknown") {
