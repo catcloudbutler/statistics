@@ -34,7 +34,14 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 .empty{padding:20px;text-align:center;color:#8792a5;background:#f7f8fb;border-radius:12px}
 .hidden{display:none!important}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
-@media(max-width:480px){body{padding:12px}.card{padding:18px}.itemtop{display:block}.pill{display:inline-block;margin-top:8px}}
+.settings-card{padding:0;overflow:hidden}
+.settings-card summary{list-style:none;cursor:pointer;padding:20px 22px;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.settings-card summary::-webkit-details-marker{display:none}
+.settings-card summary:after{content:"＋";color:#6554c0;font-size:20px}
+.settings-card[open] summary:after{content:"－"}
+.settings-content{padding:0 22px 22px}
+.file-list{margin-top:10px;padding:12px;border-radius:12px;background:#f7f8fb;font-size:13px;line-height:1.8;color:#596579;white-space:pre-line}
+@media(max-width:480px){body{padding:12px}.card{padding:18px}.itemtop{display:block}.pill{display:inline-block;margin-top:8px}.settings-card summary{padding:18px}.settings-content{padding:0 18px 18px}}
 </style>
 </head>
 <body>
@@ -57,25 +64,24 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
   </section>
 
   <section id="dashboard" class="hidden">
-    <div class="card">
-      <h2>① 기초raw 기준정보 등록</h2>
-      <p class="muted">기초raw.xlsx는 영업사원·모델·거래처 등 기준정보가 바뀔 때만 교체합니다. 최초 한 번 등록하면 Supabase 비공개 저장소에 보관되어 매일 다시 올릴 필요가 없습니다.</p>
-      <div id="referenceStatus" class="muted" style="margin:8px 0 12px">기준정보 등록 여부 확인 중...</div>
-      <label for="referenceFile">기초raw.xlsx</label>
-      <input id="referenceFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-      <button id="saveReferenceBtn" type="button" class="primary">기초raw 기준정보 저장 / 교체</button>
-      <p id="referenceUploadStatus" class="muted" aria-live="polite"></p>
-    </div>
+    <details id="referenceSettings" class="card settings-card">
+      <summary>기준정보 설정 · 기초raw.xlsx (변경 시에만)</summary>
+      <div class="settings-content">
+        <p class="muted">기초raw.xlsx는 영업사원·모델·거래처 등 기준정보가 바뀔 때만 교체합니다. Supabase 비공개 저장소에 보관되며 영업사원 대시보드로 전달되지 않습니다. 매일 업로드할 필요가 없습니다.</p>
+        <div id="referenceStatus" class="muted" style="margin:8px 0 12px">기준정보 등록 여부 확인 중...</div>
+        <label for="referenceFile">기초raw.xlsx</label>
+        <input id="referenceFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <button id="saveReferenceBtn" type="button" class="primary">기초raw 기준정보 저장 / 교체</button>
+        <p id="referenceUploadStatus" class="muted" aria-live="polite"></p>
+      </div>
+    </details>
 
     <div class="card">
-      <h2>② 매일 실시간 데이터 반영</h2>
-      <p class="muted">매일 오후 2시·4시·6시에 받은 원본 엑셀 3개를 각각 선택하세요. 서버가 저장된 기초raw 기준정보와 결합해 직접 집계합니다. 직원에게는 집계 JSON만 제공되며 원본 엑셀은 임시 처리 후 삭제됩니다.</p>
-      <label for="liveFile">실시간 판매 원본 (.xlsx)</label>
-      <input id="liveFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-      <label for="wireFile" style="margin-top:12px">유선 판매 원본 (.xlsx)</label>
-      <input id="wireFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-      <label for="stockFile" style="margin-top:12px">실시간 재고 원본 (.xlsx)</label>
-      <input id="stockFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <h2>① 매일 실시간 데이터 반영</h2>
+      <p class="muted">매일 오후 2시·4시·6시에 받은 원본 엑셀 3개를 한 번에 선택하세요. 파일명으로 실시간 판매·유선 판매·재고를 자동 구분한 뒤 서버에서 저장된 기초raw 기준정보와 결합해 집계합니다. 직원에게는 집계 JSON만 제공되며 원본 엑셀은 임시 처리 후 삭제됩니다.</p>
+      <label for="dailyFiles">원본 엑셀 3개 동시 선택 (.xlsx)</label>
+      <input id="dailyFiles" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div id="dailyFileList" class="file-list" aria-live="polite">아직 파일을 선택하지 않았습니다.</div>
       <button id="publishDailyBtn" type="button" class="primary">원본 3개 업로드 및 대시보드 반영</button>
       <p id="publishStatus" class="muted" aria-live="polite"></p>
     </div>
@@ -256,6 +262,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       $("referenceStatus").textContent = data.exists
         ? "기초raw 기준정보가 등록되어 있습니다. 새 영업사원·모델·거래처 등이 추가될 때만 새 파일로 교체하세요."
         : "아직 기준정보가 없습니다. 먼저 기초raw.xlsx를 한 번 등록해야 매일 원본 3개를 처리할 수 있습니다.";
+      if (!data.exists) $("referenceSettings").open = true;
     } catch (err) {
       $("referenceStatus").textContent = `기준정보 상태 확인 실패: ${err.message}`;
     }
@@ -291,18 +298,46 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     }
   }
 
+  function classifyDailyFiles(fileList) {
+    const result = { live: null, wire: null, stock: null };
+    const unknown = [];
+    for (const file of Array.from(fileList || [])) {
+      const name = file.name.toLowerCase().replace(/\s+/g, "");
+      let kind = null;
+      if (name.includes("유선판매") || name.includes("유선")) kind = "wire";
+      else if (name.includes("실시간재고") || name.includes("재고현황") || name.includes("재고")) kind = "stock";
+      else if (name.includes("t판매관리") || name.includes("실시간판매") || name.includes("판매관리")) kind = "live";
+      if (!kind) unknown.push(file.name);
+      else if (result[kind]) unknown.push(`${file.name} (같은 종류 파일이 중복 선택됨)`);
+      else result[kind] = file;
+    }
+    return { files: result, unknown };
+  }
+
+  function updateDailyFileList() {
+    const picked = classifyDailyFiles($("dailyFiles").files);
+    const labels = [
+      ["live", "실시간 판매"], ["wire", "유선 판매"], ["stock", "실시간 재고"]
+    ];
+    const lines = labels.map(([key, label]) => `${picked.files[key] ? "✓" : "○"} ${label}: ${picked.files[key]?.name || "파일 미선택"}`);
+    if (picked.unknown.length) lines.push(`확인 필요: ${picked.unknown.join(", ")}`);
+    $("dailyFileList").textContent = lines.join("\n");
+  }
+
   async function publishDaily() {
-    const files = {
-      live: $("liveFile").files[0],
-      wire: $("wireFile").files[0],
-      stock: $("stockFile").files[0]
-    };
-    if (!files.live || !files.wire || !files.stock) {
-      $("publishStatus").textContent = "실시간 판매·유선 판매·실시간 재고 원본 3개 파일을 모두 선택해 주세요.";
+    const picked = classifyDailyFiles($("dailyFiles").files);
+    const files = picked.files;
+    const missing = Object.entries({ live: "실시간 판매", wire: "유선 판매", stock: "실시간 재고" })
+      .filter(([key]) => !files[key]).map(([, label]) => label);
+    if (picked.unknown.length || missing.length) {
+      const messages = [];
+      if (missing.length) messages.push(`누락: ${missing.join(", ")}`);
+      if (picked.unknown.length) messages.push(`파일명 확인 필요: ${picked.unknown.join(", ")}`);
+      $("publishStatus").textContent = `${messages.join(" / ")}. 파일명에 'T판매관리', '유선판매', '실시간재고'가 포함된 원본 파일 3개를 선택해 주세요.`;
       return;
     }
     for (const [kind, file] of Object.entries(files)) {
-      if (!/\.xlsx$/i.test(file.name)) { $("publishStatus").textContent = `${kind} 파일은 .xlsx 형식이어야 합니다.`; return; }
+      if (!/\.xlsx$/i.test(file.name)) { $("publishStatus").textContent = `${file.name}은 .xlsx 형식이어야 합니다.`; return; }
       if (file.size > 40 * 1024 * 1024) { $("publishStatus").textContent = `${file.name} 파일이 40MB를 초과합니다.`; return; }
     }
     const btn = $("publishDailyBtn");
@@ -311,7 +346,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     try {
       $("publishStatus").textContent = "1/3 기준정보 등록 여부 확인 및 업로드 주소 발급 중...";
       const ref = await callApi({ action: "admin_reference_status", adminToken: getToken() });
-      if (!ref.exists) throw new Error("먼저 위쪽에서 기초raw.xlsx 기준정보를 등록해 주세요.");
+      if (!ref.exists) throw new Error("먼저 '기준정보 설정'에서 기초raw.xlsx를 등록해 주세요.");
       const signed = await callApi({ action: "admin_create_daily_upload_urls", adminToken: getToken() });
       const uploads = signed.uploads || {};
       $("publishStatus").textContent = "2/3 원본 엑셀 3개를 비공개 임시 저장소에 업로드 중...";
@@ -324,7 +359,8 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       const done = await callApi({ action: "admin_process_daily", adminToken: getToken(), uploadIds });
       Object.keys(uploadIds).forEach(k => delete uploadIds[k]);
       $("publishStatus").textContent = `완료! ${Number(done.recordCount || 0).toLocaleString()}개 집계 항목이 반영되었습니다. 직원 대시보드는 새로고침하면 최신 데이터를 표시합니다.`;
-      $("liveFile").value = ""; $("wireFile").value = ""; $("stockFile").value = "";
+      $("dailyFiles").value = "";
+      updateDailyFileList();
     } catch (err) {
       $("publishStatus").textContent = `오류: ${err.message || "원본 3개 파일 반영에 실패했습니다."}`;
     } finally {
@@ -342,6 +378,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
   $("adminPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
   $("saveReferenceBtn").addEventListener("click", saveReference);
   $("publishDailyBtn").addEventListener("click", publishDaily);
+  $("dailyFiles").addEventListener("change", updateDailyFileList);
 
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]");
