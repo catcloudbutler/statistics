@@ -354,7 +354,9 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     const result = { live: null, wire: null, stock: null };
     const unknown = [];
     for (const file of Array.from(fileList || [])) {
-      const name = file.name.toLowerCase().replace(/\s+/g, "");
+      // macOS는 한글 파일명을 분해형(NFD)으로 전달할 수 있으므로
+      // NFC로 통일한 뒤 파일 종류를 판별합니다. Windows 파일명도 그대로 처리됩니다.
+      const name = file.name.normalize("NFC").toLowerCase().replace(/\s+/g, "");
       let kind = null;
       if (name.includes("유선판매") || name.includes("유선")) kind = "wire";
       else if (name.includes("실시간재고") || name.includes("재고현황") || name.includes("재고")) kind = "stock";
