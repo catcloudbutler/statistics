@@ -354,7 +354,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     const result = { live: null, wire: null, stock: null };
     const unknown = [];
     for (const file of Array.from(fileList || [])) {
-      const name = file.name.toLowerCase().replace(/\s+/g, "");
+      const name = file.name.normalize("NFC").toLowerCase().replace(/\s+/g, "").normalize("NFC");
       let kind = null;
       if (name.includes("유선판매") || name.includes("유선")) kind = "wire";
       else if (name.includes("실시간재고") || name.includes("재고현황") || name.includes("재고")) kind = "stock";
