@@ -51,12 +51,21 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 .ref-meta small{display:block;color:#748197;font-size:11px;margin-bottom:4px}
 .ref-meta strong{font-size:13px;overflow-wrap:anywhere}
 
-.ref-sheet-title{font-size:13px;font-weight:800;margin:14px 0 8px;color:#263449}
-.ref-sheet-note{font-size:12px;color:#748197;line-height:1.5;margin:-2px 0 8px}
-.ref-sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
-.ref-sheet-item{background:#f7f8fb;border-radius:12px;padding:11px 12px;font-size:13px;font-weight:800;color:#263449}
-@media(max-width:480px){.ref-sheet-grid{gap:7px}.ref-sheet-item{padding:10px;font-size:12px}}
-@media(max-width:480px){body{padding:12px}.card{padding:18px}.itemtop{display:block}.pill{display:inline-block;margin-top:8px}.settings-card summary{padding:18px}.settings-content{padding:0 18px 18px}}
+.ref-meta .meta-datetime strong{display:block;line-height:1.4;overflow-wrap:normal}
+.ref-meta .meta-datetime .date-line,
+.ref-meta .meta-datetime .time-line{display:block;white-space:nowrap}
+.settings-content>p.muted{line-height:1.55;margin:0 0 12px}
+
+.ref-sheet-panel{background:#f7f8fb;border-radius:12px;padding:12px 14px;margin:12px 0 14px}
+.ref-sheet-heading{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:900;color:#263449;margin-bottom:9px}
+.ref-sheet-count{font-size:11px;font-weight:800;color:#748197;background:#e9edf3;border-radius:20px;padding:2px 7px}
+.ref-sheet-note{font-size:12px;color:#748197;line-height:1.5;margin:0 0 8px}
+.ref-sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;row-gap:0}
+.ref-sheet-item{display:flex;align-items:center;gap:8px;min-height:34px;padding:5px 0;font-size:13px;font-weight:750;color:#354258;border-bottom:1px solid #e9edf2}
+.ref-sheet-item:nth-last-child(-n+2){border-bottom:0}
+.ref-sheet-check{width:17px;height:17px;flex:0 0 17px;border-radius:50%;display:grid;place-items:center;background:#e8ecf2;color:#68758a;font-size:10px;font-weight:900}
+@media(max-width:480px){.ref-sheet-panel{padding:11px 12px}.ref-sheet-grid{column-gap:12px}.ref-sheet-item{font-size:12px;min-height:32px}}
+@media(max-width:480px){.settings-card summary{font-size:15px;line-height:1.35}body{padding:12px}.card{padding:18px}.itemtop{display:block}.pill{display:inline-block;margin-top:8px}.settings-card summary{padding:18px}.settings-content{padding:0 18px 18px}}
 </style>
 </head>
 <body>
@@ -105,16 +114,18 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       <details id="referenceSettings" class="card settings-card" open>
         <summary>기준정보 설정 · 기초raw.xlsx (변경 시에만)</summary>
         <div class="settings-content">
-          <p class="muted">기초raw.xlsx는 영업사원·모델·거래처 등 기준정보가 바뀔 때만 교체합니다. Supabase 비공개 저장소에 보관되며 영업사원 대시보드로 전달되지 않습니다. 매일 업로드할 필요가 없습니다.</p>
-          <div class="ref-sheet-title">기초raw 파일에 포함할 시트</div>
-          <p class="ref-sheet-note">새 기초raw.xlsx를 업로드할 때 아래 6개 시트를 모두 유지해 주세요.</p>
-          <div class="ref-sheet-grid" aria-label="기초raw 필수 시트 목록">
-            <div class="ref-sheet-item">실시간</div>
-            <div class="ref-sheet-item">기초</div>
-            <div class="ref-sheet-item">당일유선</div>
-            <div class="ref-sheet-item">거래처</div>
-            <div class="ref-sheet-item">재고</div>
-            <div class="ref-sheet-item">요금제</div>
+          <p class="muted">영업사원·모델·거래처 기준정보가 바뀔 때만 교체하세요. 비공개 저장되며 직원 대시보드에는 전달되지 않습니다.</p>
+          <div class="ref-sheet-panel">
+            <div class="ref-sheet-heading">기초raw 포함 시트 <span class="ref-sheet-count">총 6개</span></div>
+            <p class="ref-sheet-note">새 파일에도 아래 6개 시트를 그대로 유지해 주세요.</p>
+            <div class="ref-sheet-grid" aria-label="기초raw 필수 시트 목록">
+              <div class="ref-sheet-item"><span class="ref-sheet-check">✓</span>실시간</div>
+              <div class="ref-sheet-item"><span class="ref-sheet-check">✓</span>기초</div>
+              <div class="ref-sheet-item"><span class="ref-sheet-check">✓</span>당일유선</div>
+              <div class="ref-sheet-item"><span class="ref-sheet-check">✓</span>거래처</div>
+              <div class="ref-sheet-item"><span class="ref-sheet-check">✓</span>재고</div>
+              <div class="ref-sheet-item"><span class="ref-sheet-check">✓</span>요금제</div>
+            </div>
           </div>
           <div id="referenceStatus" class="muted" style="margin:8px 0 12px">기준정보 등록 여부 확인 중...</div>
           <div id="referenceMeta" class="ref-meta hidden"></div>
@@ -130,7 +141,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     <div id="dailyPanel" class="panel" role="tabpanel">
       <div class="card">
         <h2>① 매일 실시간 데이터 반영</h2>
-        <p class="muted">매일 오후 2시·4시·6시에 받은 원본 엑셀 3개를 한 번에 선택하세요. 파일명으로 실시간 판매·유선 판매·재고를 자동 구분한 뒤 서버에서 저장된 기초raw 기준정보와 결합해 집계합니다. 직원에게는 집계 JSON만 제공되며 원본 엑셀은 임시 처리 후 삭제됩니다.</p>
+        <p class="muted">매일 받은 실시간 판매·유선 판매·재고 엑셀 3개를 선택하세요. 서버가 기초raw와 결합해 집계하며, 직원에게는 집계 데이터만 전달됩니다.</p>
         <label for="dailyFiles">원본 엑셀 3개 동시 선택 (.xlsx)</label>
         <input id="dailyFiles" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
         <div id="dailyFileList" class="file-list" aria-live="polite">아직 파일을 선택하지 않았습니다.</div>
@@ -302,12 +313,18 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       const data = await callApi({ action: "admin_reference_status", adminToken: getToken() });
       referenceStatusLoaded = true;
       if (data.exists) {
-        $("referenceStatus").textContent = "기초raw 기준정보가 등록되어 있습니다. 새 영업사원·모델·거래처 등이 추가될 때만 새 파일로 교체하세요.";
+        $("referenceStatus").textContent = "기초raw가 등록되어 있습니다. 새 영업사원·모델·거래처 추가 시 교체하세요.";
         $("referenceMeta").classList.remove("hidden");
+        const dateTimeHtml = (value) => {
+          if (!value) return '<span class="date-line">정보 없음</span>';
+          const d = new Date(value);
+          if (Number.isNaN(d.getTime())) return '<span class="date-line">정보 없음</span>';
+          return `<span class="date-line">${esc(d.toLocaleDateString("ko-KR"))}</span><span class="time-line">${esc(d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", second: "2-digit" }))}</span>`;
+        };
         $("referenceMeta").innerHTML = `
           <div><small>저장 파일명</small><strong>${esc(data.fileName || "기초raw.xlsx")}</strong></div>
-          <div><small>마지막 변경일</small><strong>${esc(data.updatedAt ? new Date(data.updatedAt).toLocaleString("ko-KR") : "정보 없음")}</strong></div>
-          <div><small>최초 등록일</small><strong>${esc(data.createdAt ? new Date(data.createdAt).toLocaleString("ko-KR") : "정보 없음")}</strong></div>
+          <div class="meta-datetime"><small>마지막 변경일</small><strong>${dateTimeHtml(data.updatedAt)}</strong></div>
+          <div class="meta-datetime"><small>최초 등록일</small><strong>${dateTimeHtml(data.createdAt)}</strong></div>
           <div><small>등록 상태</small><strong>등록 완료</strong></div>`;
         $("deleteReferenceBtn").classList.remove("hidden");
       } else {
