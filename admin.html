@@ -50,6 +50,12 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 .ref-meta div{background:#f7f8fb;border-radius:12px;padding:10px}
 .ref-meta small{display:block;color:#748197;font-size:11px;margin-bottom:4px}
 .ref-meta strong{font-size:13px;overflow-wrap:anywhere}
+
+.ref-sheet-title{font-size:13px;font-weight:800;margin:14px 0 8px;color:#263449}
+.ref-sheet-note{font-size:12px;color:#748197;line-height:1.5;margin:-2px 0 8px}
+.ref-sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.ref-sheet-item{background:#f7f8fb;border-radius:12px;padding:11px 12px;font-size:13px;font-weight:800;color:#263449}
+@media(max-width:480px){.ref-sheet-grid{gap:7px}.ref-sheet-item{padding:10px;font-size:12px}}
 @media(max-width:480px){body{padding:12px}.card{padding:18px}.itemtop{display:block}.pill{display:inline-block;margin-top:8px}.settings-card summary{padding:18px}.settings-content{padding:0 18px 18px}}
 </style>
 </head>
@@ -100,6 +106,16 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
         <summary>기준정보 설정 · 기초raw.xlsx (변경 시에만)</summary>
         <div class="settings-content">
           <p class="muted">기초raw.xlsx는 영업사원·모델·거래처 등 기준정보가 바뀔 때만 교체합니다. Supabase 비공개 저장소에 보관되며 영업사원 대시보드로 전달되지 않습니다. 매일 업로드할 필요가 없습니다.</p>
+          <div class="ref-sheet-title">기초raw 파일에 포함할 시트</div>
+          <p class="ref-sheet-note">새 기초raw.xlsx를 업로드할 때 아래 6개 시트를 모두 유지해 주세요.</p>
+          <div class="ref-sheet-grid" aria-label="기초raw 필수 시트 목록">
+            <div class="ref-sheet-item">실시간</div>
+            <div class="ref-sheet-item">기초</div>
+            <div class="ref-sheet-item">당일유선</div>
+            <div class="ref-sheet-item">거래처</div>
+            <div class="ref-sheet-item">재고</div>
+            <div class="ref-sheet-item">요금제</div>
+          </div>
           <div id="referenceStatus" class="muted" style="margin:8px 0 12px">기준정보 등록 여부 확인 중...</div>
           <div id="referenceMeta" class="ref-meta hidden"></div>
           <label for="referenceFile">새 기초raw.xlsx 파일</label>
