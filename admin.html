@@ -424,7 +424,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       $("publishStatus").textContent = `${messages.join(" / ")}. 실시간 판매와 실시간 재고 파일은 필수이며, 유선 판매 파일은 실적이 있을 때만 선택하면 됩니다.`;
       return;
     }
-    for (const [kind, file] of Object.entries(files)) {
+    for (const [kind, file] of Object.entries(files).filter(([, file]) => file)) {
       if (!/\.xlsx$/i.test(file.name)) { $("publishStatus").textContent = `${file.name}은 .xlsx 형식이어야 합니다.`; return; }
       if (file.size > 40 * 1024 * 1024) { $("publishStatus").textContent = `${file.name} 파일이 40MB를 초과합니다.`; return; }
     }
