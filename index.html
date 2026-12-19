@@ -923,7 +923,7 @@
       if (e.ctrlKey && ['U', 'u'].includes(e.key)) { e.preventDefault(); return false; }
     });
 
-    const TEAM_SALESPERSONS = ['강창규', '김경호', '김아람', '김요한', '박인규', '유승현', '이근용'];
+    let TEAM_SALESPERSONS = ['강창규', '김경호', '김아람', '김요한', '박인규', '유승현', '이근용'];
     const isMagiTeam = (name) => String(name ?? '').replace(/\s/g, '').includes('마기');
 
     const OPENING_TYPES = [
@@ -1100,7 +1100,7 @@
       const records = state.records;
       let agencyTotalNewHs = 0, agencyTotalUsed = 0, agencyTotalInternet = 0, agencyTotalTv = 0;
 
-      const PICKER_NAMES = ['강창규', '김경호', '김아람', '김요한', '마기팀', '박인규', '유승현', '이근용'];
+      const PICKER_NAMES = [...TEAM_SALESPERSONS, '마기팀'];
       const spAgg = {};
       PICKER_NAMES.forEach(name => { spAgg[name] = { salesperson: name, wireless: 0 }; });
 
@@ -1446,6 +1446,9 @@
     function applyDashboardData(data) {
       if (!data || !Array.isArray(data.records) || !data.records.length) return false;
       state.records = data.records;
+      if (Array.isArray(data.salespersons) && data.salespersons.length) {
+        TEAM_SALESPERSONS = data.salespersons.map(name => String(name || '').trim()).filter(Boolean);
+      }
       state.records.modelStockBySp = new Map(Object.entries(data.modelStockBySp || {}));
       const updatedAt = data.updatedAt ? new Date(data.updatedAt) : null;
       state.lastRawUploadedAt = (updatedAt && !isNaN(updatedAt.getTime()))
