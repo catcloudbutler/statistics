@@ -1144,7 +1144,7 @@
 
       const calcShare = (part, total) => isAll ? '전체 100%' : (!total ? '점유 0.0%' : `점유 ${((part / total) * 100).toFixed(1)}%`);
       const uniqueStoreCount = new Set(targetRecords.map(r => `${r.salesperson}__${r.store}`)).size;
-      const lowStockRowCount = targetRecords.filter(r => r.modelKey && (r.stock ?? 0) <= 2 && getRecordWireless(r) > 0).length;
+      const lowStockRowCount = targetRecords.filter(r => r.modelKey && String(r.modelKey).replace(/\s+/g, '') !== '중고가입' && (r.stock ?? 0) <= 2 && getRecordWireless(r) > 0).length;
 
       document.getElementById('selectedSpSummaryCard').innerHTML = `
         <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;">
@@ -1357,8 +1357,9 @@
         const isExpanded = state.expandedModelName === m.model;
         const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-etc';
         const spList = Object.values(m.spHoldings).sort((a, b) => a.stock - b.stock);
-        const lowSpCount = spList.filter(sp => sp.stock <= 2).length;
         const isUsedSignupModel = m.model === '중고가입';
+        // 중고가입은 유심 개통이므로 영업사원별 단말기 재고 부족 판단에서 제외합니다.
+        const lowSpCount = isUsedSignupModel ? 0 : spList.filter(sp => sp.stock <= 2).length;
         const safeModel = m.model.replace(/'/g, "\\'");
 
         const spChipsHtml = spList.map(sp => {
@@ -1393,7 +1394,7 @@
             <div class="row-between" style="margin-top:12px;">
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
                 <span class="badge badge-purple badge-sm">${topTypeText}</span>
-                ${lowSpCount > 0 ? `<span class="badge badge-red badge-sm">⚠️ 부족사원 ${lowSpCount}명</span>` : `<span class="badge badge-teal badge-sm">재고 안정</span>`}
+                ${isUsedSignupModel ? `<span class="badge badge-teal badge-sm">✓ 유심 개통 · 재고 부족 제외</span>` : (lowSpCount > 0 ? `<span class="badge badge-red badge-sm">⚠️ 부족사원 ${lowSpCount}명</span>` : `<span class="badge badge-teal badge-sm">재고 안정</span>`)}
               </div>
               <span style="font-size:12px;font-weight:700;color:var(--muted);">${isExpanded ? '▲ 접기' : '▼ 재고상세'}</span>
             </div>
