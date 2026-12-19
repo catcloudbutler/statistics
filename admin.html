@@ -52,23 +52,6 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 .ref-meta strong{font-size:13px;overflow-wrap:anywhere}
 
 .ref-meta .meta-datetime strong{display:block;line-height:1.4;overflow-wrap:normal}
-.config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.config-table-wrap{overflow:auto;max-height:420px;border:1px solid #e5e9f1;border-radius:12px;margin-top:10px}
-.config-table{width:100%;border-collapse:collapse;font-size:13px;min-width:540px}
-.config-table th,.config-table td{padding:10px;border-bottom:1px solid #edf0f5;text-align:left;vertical-align:middle}
-.config-table th{position:sticky;top:0;background:#f5f6fa;z-index:1}
-.config-actions{display:flex;gap:6px;flex-wrap:wrap}
-.config-actions button{padding:7px 9px;font-size:12px}
-.config-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.config-toolbar input{max-width:260px;padding:10px;font-size:14px}
-.config-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.config-subtabs button{background:#eef0f6;color:#526078}
-.config-subtabs button.active{background:#6554c0;color:white}
-.config-section{display:none}.config-section.active{display:block}
-.config-rule{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:14px}
-.config-rule input{width:18px;height:18px}
-.config-preview{padding:14px;border-radius:12px;background:#f5f3ff;border:1px solid #e5defe;margin-top:14px;white-space:pre-line;line-height:1.7}
-@media(max-width:600px){.config-grid{grid-template-columns:1fr}.config-toolbar input{max-width:none;width:100%}}
 .ref-meta .meta-datetime .date-line,
 .ref-meta .meta-datetime .time-line{display:block;white-space:nowrap}
 .settings-content>p.muted{line-height:1.55;margin:0 0 12px}
@@ -153,43 +136,6 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
           <p id="referenceUploadStatus" class="muted" aria-live="polite"></p>
         </div>
       </details>
-      <div class="card" id="referenceCrudCard">
-        <div class="topline"><div><h2 style="margin:0">기준정보 직접 관리</h2><p class="muted">기초raw의 기준정보를 불러와 편집합니다. 저장한 변경은 다음 일일 데이터 반영부터 집계에 적용됩니다.</p></div><button id="reloadConfigBtn" class="logout" type="button">다시 불러오기</button></div>
-        <p id="configLoadStatus" class="muted" aria-live="polite">기준정보를 불러오는 중...</p>
-        <div class="config-subtabs" role="tablist">
-          <button type="button" class="active" data-config-tab="sales">영업사원</button>
-          <button type="button" data-config-tab="dealers">거래처</button>
-          <button type="button" data-config-tab="models">모델</button>
-          <button type="button" data-config-tab="rules">집계 기준</button>
-        </div>
-        <section id="config-sales" class="config-section active">
-          <div class="config-toolbar"><strong>영업사원 목록</strong><button id="addSalespersonBtn" class="primary" style="width:auto;margin:0" type="button">+ 영업사원 추가</button></div>
-          <div id="salespersonConfigTable" class="config-table-wrap"></div>
-        </section>
-        <section id="config-dealers" class="config-section">
-          <div class="config-toolbar"><strong>거래처 목록</strong><button id="addDealerBtn" class="primary" style="width:auto;margin:0" type="button">+ 거래처 추가</button></div>
-          <input id="dealerSearch" placeholder="거래처명 / 코드 / 담당자 검색" aria-label="거래처 검색">
-          <div id="dealerConfigTable" class="config-table-wrap"></div>
-        </section>
-        <section id="config-models" class="config-section">
-          <div class="config-toolbar"><strong>모델 및 대표모델</strong><button id="addModelBtn" class="primary" style="width:auto;margin:0" type="button">+ 모델 추가</button></div>
-          <input id="modelSearch" placeholder="모델명 / 대표모델 검색" aria-label="모델 검색">
-          <div id="modelConfigTable" class="config-table-wrap"></div>
-        </section>
-        <section id="config-rules" class="config-section">
-          <strong>실적 집계 기준</strong>
-          <label class="config-rule"><input id="ruleMagi" type="checkbox"> 마기팀 실적 포함</label>
-          <label class="config-rule"><input id="ruleWholesale" type="checkbox"> 도매 채널만 집계</label>
-          <label class="config-rule"><input id="ruleStandaloneIptv" type="checkbox"> IPTV 단독 실적도 집계 (기본은 동판 TV만)</label>
-          <p class="muted">중고가입은 유심 단독 가입으로 처리하며 단말기 재고 부족 집계에서 계속 제외됩니다.</p>
-        </section>
-        <div class="config-preview" id="configPreview" aria-live="polite">변경사항을 수정한 뒤 ‘변경 내용 미리보기’를 눌러주세요.</div>
-        <div style="margin-top:18px"><div class="topline"><strong>변경 이력 및 복구</strong><button id="reloadConfigHistoryBtn" class="logout" type="button">이력 새로고침</button></div><div id="configHistoryList" class="muted">저장된 변경 이력이 여기에 표시됩니다.</div></div>
-        <div class="config-grid" style="margin-top:12px">
-          <button id="previewConfigBtn" type="button" class="logout">변경 내용 미리보기</button>
-          <button id="applyConfigBtn" type="button" class="primary" style="margin:0" disabled>변경사항 적용하기</button>
-        </div>
-      </div>
     </div>
 
     <div id="dailyPanel" class="panel" role="tabpanel">
@@ -445,123 +391,6 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     }
   }
 
-  let referenceConfigDraft = null;
-  let referenceConfigOriginal = null;
-  let configPreviewReady = false;
-  const cloneConfig = (v) => JSON.parse(JSON.stringify(v));
-  const configEscape = (v) => esc(v);
-  function configChanged() { configPreviewReady = false; $("applyConfigBtn").disabled = true; $("configPreview").textContent = "변경사항이 있습니다. 저장 전에 변경 내용 미리보기를 실행해 주세요."; }
-  function renderConfigTables() {
-    if (!referenceConfigDraft) return;
-    const sales = referenceConfigDraft.salespersons || [];
-    $("salespersonConfigTable").innerHTML = `<table class="config-table"><thead><tr><th>이름</th><th>직책</th><th>상태</th><th>관리</th></tr></thead><tbody>${sales.map((x,i)=>`<tr><td><strong>${configEscape(x.name)}</strong></td><td>${configEscape(x.role||"영업사원")}</td><td>${x.enabled===false?"중지":"사용중"}</td><td><div class="config-actions"><button data-config-action="sales-edit" data-index="${i}" class="logout">수정</button><button data-config-action="sales-toggle" data-index="${i}" class="logout">${x.enabled===false?"사용":"중지"}</button><button data-config-action="sales-delete" data-index="${i}" class="delete">삭제</button></div></td></tr>`).join("")}</tbody></table>`;
-    const dq = $("dealerSearch").value.trim().toLowerCase();
-    const dealers = (referenceConfigDraft.dealers||[]).map((x,i)=>({...x,_i:i})).filter(x=>!dq||[x.code,x.name,x.salesperson].join(" ").toLowerCase().includes(dq)).slice(0,100);
-    $("dealerConfigTable").innerHTML = `<table class="config-table"><thead><tr><th>거래처명</th><th>코드</th><th>담당자</th><th>상태</th><th>관리</th></tr></thead><tbody>${dealers.map(x=>`<tr><td>${configEscape(x.name)}</td><td>${configEscape(x.code)}</td><td>${configEscape(x.salesperson||"미지정")}</td><td>${x.enabled===false?"중지":"사용중"}</td><td><div class="config-actions"><button data-config-action="dealer-edit" data-index="${x._i}" class="logout">수정</button><button data-config-action="dealer-toggle" data-index="${x._i}" class="logout">${x.enabled===false?"사용":"중지"}</button><button data-config-action="dealer-delete" data-index="${x._i}" class="delete">삭제</button></div></td></tr>`).join("")}</tbody></table><p class="muted">검색 결과 ${dealers.length}개 표시 (최대 100개)</p>`;
-    const mq = $("modelSearch").value.trim().toLowerCase();
-    const models = (referenceConfigDraft.models||[]).map((x,i)=>({...x,_i:i})).filter(x=>!mq||[x.rawModel,x.representative,x.oneView].join(" ").toLowerCase().includes(mq)).slice(0,100);
-    $("modelConfigTable").innerHTML = `<table class="config-table"><thead><tr><th>원본 모델명</th><th>대표모델</th><th>표시 모델</th><th>상태</th><th>관리</th></tr></thead><tbody>${models.map(x=>`<tr><td>${configEscape(x.rawModel)}</td><td>${configEscape(x.representative)}</td><td>${configEscape(x.oneView)}</td><td>${x.enabled===false?"중지":"사용중"}</td><td><div class="config-actions"><button data-config-action="model-edit" data-index="${x._i}" class="logout">수정</button><button data-config-action="model-toggle" data-index="${x._i}" class="logout">${x.enabled===false?"사용":"중지"}</button><button data-config-action="model-delete" data-index="${x._i}" class="delete">삭제</button></div></td></tr>`).join("")}</tbody></table><p class="muted">검색 결과 ${models.length}개 표시 (최대 100개)</p>`;
-    $("ruleMagi").checked = referenceConfigDraft.rules.includeMagiTeam !== false;
-    $("ruleWholesale").checked = referenceConfigDraft.rules.countWholesaleOnly !== false;
-    $("ruleStandaloneIptv").checked = referenceConfigDraft.rules.includeStandaloneIptv === true;
-  }
-  async function loadReferenceConfigHistory() {
-    try {
-      const data=await callApi({action:"admin_reference_config_history",adminToken:getToken()});
-      const rows=data.history||[];
-      $("configHistoryList").innerHTML=rows.length?`<div class="config-table-wrap"><table class="config-table"><thead><tr><th>저장일시</th><th>백업 항목</th><th>복구</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${configEscape(new Date(x.createdAt).toLocaleString("ko-KR"))}<br><small>${configEscape(x.note)}</small></td><td>사원 ${x.salespersonCount}명 · 거래처 ${x.dealerCount}개 · 모델 ${x.modelCount}개</td><td><button class="logout" data-history-restore="${configEscape(x.id)}">이 버전으로 복구</button></td></tr>`).join("")}</tbody></table></div>`:"아직 저장된 변경 이력이 없습니다.";
-    } catch(err) { $("configHistoryList").textContent=`이력 조회 실패: ${err.message}`; }
-  }
-  async function restoreReferenceConfig(historyId) {
-    if(!confirm("선택한 이전 버전으로 기준정보를 복구할까요? 현재 버전도 복구 직전 자동 백업됩니다."))return;
-    try {
-      const result=await callApi({action:"admin_reference_config_restore",adminToken:getToken(),historyId});
-      referenceConfigDraft=cloneConfig(result.config); referenceConfigOriginal=cloneConfig(result.config);
-      renderConfigTables(); configPreviewReady=false; $("applyConfigBtn").disabled=true;
-      $("configLoadStatus").textContent=`복구 완료 · ${new Date(result.updatedAt).toLocaleString("ko-KR")}`;
-      $("configPreview").textContent=result.message;
-      await loadReferenceConfigHistory();
-    } catch(err) { alert(`복구 실패: ${err.message}`); }
-  }
-
-  async function loadReferenceConfig() {
-    $("configLoadStatus").textContent = "기준정보를 불러오는 중...";
-    try {
-      const data = await callApi({ action: "admin_reference_config_get", adminToken: getToken() });
-      referenceConfigDraft = cloneConfig(data.config);
-      referenceConfigOriginal = cloneConfig(data.config);
-      renderConfigTables();
-      configPreviewReady = false; $("applyConfigBtn").disabled = true;
-      $("configLoadStatus").textContent = data.source === "saved" ? `저장된 기준정보 불러옴 · 마지막 저장 ${data.updatedAt ? new Date(data.updatedAt).toLocaleString("ko-KR") : "정보 없음"}` : data.source === "workbook" ? "기초raw.xlsx에서 기준정보를 불러왔습니다. 수정 후 미리보기와 적용을 진행하세요." : (data.warning || "기본 기준정보를 불러왔습니다.");
-      await loadReferenceConfigHistory();
-    } catch (err) { $("configLoadStatus").textContent = `기준정보 불러오기 실패: ${err.message}`; }
-  }
-  function previewReferenceConfig() {
-    if (!referenceConfigDraft || !referenceConfigOriginal) return;
-    const countDiff = (key, field) => {
-      const a = new Map((referenceConfigOriginal[key]||[]).map(x=>[String(x[field]),JSON.stringify(x)]));
-      const b = new Map((referenceConfigDraft[key]||[]).map(x=>[String(x[field]),JSON.stringify(x)]));
-      let added=0, removed=0, changed=0;
-      for (const [k,v] of b) { if (!a.has(k)) added++; else if (a.get(k)!==v) changed++; }
-      for (const k of a.keys()) if (!b.has(k)) removed++;
-      return {added,removed,changed};
-    };
-    const a=countDiff("salespersons","name"), b=countDiff("dealers","code"), c=countDiff("models","rawModel");
-    const rulesChanged=JSON.stringify(referenceConfigOriginal.rules)!==JSON.stringify(referenceConfigDraft.rules);
-    $("configPreview").textContent = `변경 내용 미리보기\n영업사원: 추가 ${a.added}명 / 삭제 ${a.removed}명 / 수정 ${a.changed}명\n거래처: 추가 ${b.added}개 / 삭제 ${b.removed}개 / 수정 ${b.changed}개\n모델: 추가 ${c.added}개 / 삭제 ${c.removed}개 / 수정 ${c.changed}개\n집계 기준: ${rulesChanged?"변경됨":"변경 없음"}\n\n적용하면 다음 일일 데이터 반영부터 새 기준이 사용됩니다. 현재 직원 화면의 게시 데이터는 자동으로 과거분까지 재집계되지 않습니다.`;
-    configPreviewReady=true; $("applyConfigBtn").disabled=false;
-  }
-  async function applyReferenceConfig() {
-    if (!configPreviewReady || !referenceConfigDraft) return;
-    if (!confirm("미리보기한 기준정보 변경사항을 저장할까요? 다음 일일 데이터 반영부터 적용됩니다.")) return;
-    const btn=$("applyConfigBtn"); btn.disabled=true;
-    try {
-      const result=await callApi({action:"admin_reference_config_save",adminToken:getToken(),config:referenceConfigDraft});
-      referenceConfigOriginal=cloneConfig(result.config); referenceConfigDraft=cloneConfig(result.config);
-      configPreviewReady=false; renderConfigTables();
-      $("configLoadStatus").textContent=`저장 완료 · ${new Date(result.updatedAt).toLocaleString("ko-KR")}`;
-      $("configPreview").textContent=result.message||"기준정보 저장 완료";
-    } catch(err) { alert(`저장 실패: ${err.message}`); btn.disabled=false; }
-  }
-  function editConfigRow(kind, index) {
-    const arr=referenceConfigDraft[kind]; const item=arr[index];
-    if (kind==="salespersons") {
-      const name=prompt("영업사원 이름",item.name); if(name===null)return;
-      const role=prompt("직책",item.role||"영업사원"); if(role===null)return;
-      const note=prompt("비고",item.note||""); if(note===null)return;
-      const oldName=item.name; item.name=name.trim(); item.role=role.trim(); item.note=note.trim();
-      if(oldName!==item.name) (referenceConfigDraft.dealers||[]).forEach(d=>{if(d.salesperson===oldName)d.salesperson=item.name;});
-    } else if(kind==="dealers") {
-      const code=prompt("거래처 코드",item.code); if(code===null)return;
-      const name=prompt("거래처명",item.name); if(name===null)return;
-      const salesperson=prompt("담당 영업사원 (미지정 가능)",item.salesperson||""); if(salesperson===null)return;
-      const level1=prompt("1레벨 조직명 / 채널 구분",item.level1||"도매"); if(level1===null)return;
-      const level3=prompt("3레벨 조직명",item.level3||"도매"); if(level3===null)return;
-      item.code=code.trim(); item.name=name.trim(); item.salesperson=salesperson.trim(); item.level1=level1.trim(); item.level3=level3.trim();
-    } else {
-      const rawModel=prompt("원본 모델명 (판매 원본에 표시되는 모델명)",item.rawModel); if(rawModel===null)return;
-      const representative=prompt("대표모델명",item.representative); if(representative===null)return;
-      const oneView=prompt("한눈에 보기 모델명",item.oneView||representative); if(oneView===null)return;
-      item.rawModel=rawModel.trim(); item.representative=representative.trim(); item.oneView=oneView.trim();
-    }
-    configChanged(); renderConfigTables();
-  }
-  function addConfigRow(kind) {
-    if(kind==="salespersons") { const name=prompt("추가할 영업사원 이름"); if(!name||!name.trim())return; referenceConfigDraft.salespersons.push({name:name.trim(),enabled:true,role:"영업사원",note:""}); }
-    if(kind==="dealers") { const code=prompt("거래처 코드"); if(!code||!code.trim())return; const name=prompt("거래처명"); if(!name||!name.trim())return; const salesperson=prompt("담당 영업사원 (미지정 가능)","")||""; const level1=prompt("1레벨 조직명 / 채널 구분","도매")||"도매"; const level3=prompt("3레벨 조직명","도매")||"도매"; referenceConfigDraft.dealers.push({code:code.trim(),name:name.trim(),level1:level1.trim(),salesperson:salesperson.trim(),level3:level3.trim(),enabled:true}); }
-    if(kind==="models") { const rawModel=prompt("원본 모델명"); if(!rawModel||!rawModel.trim())return; const representative=prompt("대표모델명",rawModel)||rawModel; const oneView=prompt("한눈에 보기 모델명",representative)||representative; referenceConfigDraft.models.push({rawModel:rawModel.trim(),representative:representative.trim(),oneView:oneView.trim(),enabled:true}); }
-    configChanged(); renderConfigTables();
-  }
-  function handleConfigAction(button) {
-    if(!referenceConfigDraft)return;
-    const action=button.dataset.configAction, index=Number(button.dataset.index);
-    const kind=action.startsWith("sales-")?"salespersons":action.startsWith("dealer-")?"dealers":"models";
-    const item=referenceConfigDraft[kind][index]; if(!item)return;
-    if(action.endsWith("edit")) editConfigRow(kind,index);
-    else if(action.endsWith("toggle")){item.enabled=item.enabled===false;configChanged();renderConfigTables();}
-    else if(action.endsWith("delete")){if(!confirm(`${item.name||item.name||item.rawModel||item.code} 항목을 목록에서 삭제할까요?`))return;referenceConfigDraft[kind].splice(index,1);configChanged();renderConfigTables();}
-  }
-
   function classifyDailyFiles(fileList) {
     const result = { live: null, wire: null, stock: null };
     const unknown = [];
@@ -674,32 +503,10 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       });
       document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
       $(`${tab}Panel`).classList.add("active");
-      if (tab === "reference") { loadReferenceStatus(); if (!referenceConfigDraft) loadReferenceConfig(); }
+      if (tab === "reference") loadReferenceStatus();
     });
   });
   $("publishDailyBtn").addEventListener("click", publishDaily);
-  $("reloadConfigBtn").addEventListener("click", loadReferenceConfig);
-  $("reloadConfigHistoryBtn").addEventListener("click", loadReferenceConfigHistory);
-  $("configHistoryList").addEventListener("click",e=>{const b=e.target.closest("button[data-history-restore]");if(b)restoreReferenceConfig(b.dataset.historyRestore);});
-  $("addSalespersonBtn").addEventListener("click",()=>addConfigRow("salespersons"));
-  $("addDealerBtn").addEventListener("click",()=>addConfigRow("dealers"));
-  $("addModelBtn").addEventListener("click",()=>addConfigRow("models"));
-  $("previewConfigBtn").addEventListener("click",previewReferenceConfig);
-  $("applyConfigBtn").addEventListener("click",applyReferenceConfig);
-  $("dealerSearch").addEventListener("input",renderConfigTables);
-  $("modelSearch").addEventListener("input",renderConfigTables);
-  ["ruleMagi","ruleWholesale","ruleStandaloneIptv"].forEach(id=>$(id).addEventListener("change",()=>{
-    if(!referenceConfigDraft)return;
-    referenceConfigDraft.rules.includeMagiTeam=$("ruleMagi").checked;
-    referenceConfigDraft.rules.countWholesaleOnly=$("ruleWholesale").checked;
-    referenceConfigDraft.rules.includeStandaloneIptv=$("ruleStandaloneIptv").checked;
-    configChanged();
-  }));
-  document.querySelectorAll("[data-config-tab]").forEach(btn=>btn.addEventListener("click",()=>{
-    document.querySelectorAll("[data-config-tab]").forEach(x=>x.classList.toggle("active",x===btn));
-    document.querySelectorAll(".config-section").forEach(x=>x.classList.toggle("active",x.id===`config-${btn.dataset.configTab}`));
-  }));
-  document.addEventListener("click",e=>{const b=e.target.closest("button[data-config-action]");if(b)handleConfigAction(b);});
   $("dailyFiles").addEventListener("change", updateDailyFileList);
 
   document.addEventListener("click", (e) => {
