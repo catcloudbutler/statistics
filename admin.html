@@ -141,11 +141,11 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
     <div id="dailyPanel" class="panel" role="tabpanel">
       <div class="card">
         <h2>① 매일 실시간 데이터 반영</h2>
-        <p class="muted">매일 받은 실시간 판매·유선 판매·재고 엑셀 3개를 선택하세요. 서버가 기초raw와 결합해 집계하며, 직원에게는 집계 데이터만 전달됩니다.</p>
-        <label for="dailyFiles">원본 엑셀 3개 동시 선택 (.xlsx)</label>
+        <p class="muted">실시간 판매와 실시간 재고는 필수입니다. 유선 판매 파일은 해당 실적이 있을 때만 첨부하세요. 미첨부 시 유선 실적은 0건으로 반영됩니다. 직원에게는 집계 데이터만 전달됩니다.</p>
+        <label for="dailyFiles">원본 엑셀 선택 (.xlsx) · 실시간 판매 + 재고 필수 / 유선 선택</label>
         <input id="dailyFiles" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
         <div id="dailyFileList" class="file-list" aria-live="polite">아직 파일을 선택하지 않았습니다.</div>
-        <button id="publishDailyBtn" type="button" class="primary">원본 3개 업로드 및 대시보드 반영</button>
+        <button id="publishDailyBtn" type="button" class="primary">선택한 원본 업로드 및 대시보드 반영</button>
         <p id="publishStatus" class="muted" aria-live="polite"></p>
       </div>
     </div>
@@ -220,20 +220,20 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
       : x.status === "approved" ? "승인 완료"
       : x.status === "blocked" ? "관리자 차단"
       : x.status === "rejected" ? "승인 거절" : x.status;
-    let buttons = "";
+    let buttons = `<div class="actions"><button data-action="edit-name" data-id="${esc(x.id)}">직원명 수정</button></div>`;
     if (mode === "pending") {
-      buttons = `<div class="actions">
+      buttons += `<div class="actions">
         <button class="approve" data-action="approved" data-id="${esc(x.id)}">승인</button>
         <button class="reject" data-action="rejected" data-id="${esc(x.id)}">거절</button>
         <button class="delete" data-action="delete" data-id="${esc(x.id)}">기기 삭제</button>
       </div>`;
     } else if (mode === "approved") {
-      buttons = `<div class="actions">
+      buttons += `<div class="actions">
         <button class="block" data-action="blocked" data-id="${esc(x.id)}">기기 차단</button>
         <button class="delete" data-action="delete" data-id="${esc(x.id)}">기기 삭제</button>
       </div>`;
     } else if (mode === "blocked") {
-      buttons = `<div class="actions">
+      buttons += `<div class="actions">
         <button class="approve" data-action="pending" data-id="${esc(x.id)}">재승인 대기로 변경</button>
         <button class="delete" data-action="delete" data-id="${esc(x.id)}">기기 삭제</button>
       </div>`;
@@ -274,7 +274,15 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
 
   async function handleAction(id, nextStatus) {
     try {
-      if (nextStatus === "delete") {
+      if (nextStatus === "edit-name") {
+        const row = document.querySelector(`button[data-id="${CSS.escape(id)}"]`)?.closest(".item");
+        const current = row?.querySelector(".name")?.textContent?.split(" · ")[0] || "";
+        const nextName = prompt("이 기기에 등록된 직원명을 수정하세요. 기기 승인 상태와 접속 토큰은 유지됩니다.", current);
+        if (nextName === null) return;
+        const trimmed = nextName.trim();
+        if (!trimmed || trimmed.length > 40) { alert("직원명은 1~40자로 입력해 주세요."); return; }
+        await callApi({ action: "admin_update_device_name", adminToken: getToken(), deviceId: id, salespersonName: trimmed });
+      } else if (nextStatus === "delete") {
         const row = document.querySelector(`button[data-id="${CSS.escape(id)}"]`)?.closest(".item");
         const deviceName = row?.querySelector(".name")?.textContent || "선택한 기기";
         if (!confirm(`${deviceName} 기기를 완전히 삭제할까요?\n\n기기 등록 정보와 해당 기기의 접속 기록이 함께 삭제됩니다. 삭제 후 복구할 수 없습니다.`)) return;
@@ -445,11 +453,22 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
         await uploadFileToSignedUrl(files[kind], uploads[kind].signedUrl, files[kind].name);
       }
       let parseStep = 0;
+      const previewCounts = {};
       for (const kind of uploadKinds) {
         parseStep += 1;
         $("publishStatus").textContent = `3/5 원본 파일 개별 파싱 중... (${parseStep}/${uploadKinds.length})`;
         const parsed = await callApi({ action: "admin_parse_daily_source", adminToken: getToken(), kind, uploadId: uploadIds[kind] });
-        console.log(`[daily upload] ${kind}: ${parsed.rowCount} rows parsed`);
+        previewCounts[kind] = Math.max(0, Number(parsed.rowCount || 0) - 1);
+      }
+      if (!files.wire) previewCounts.wire = 0;
+      const previewText = [
+        `무선 판매: ${Number(previewCounts.live || 0).toLocaleString()}행`,
+        `유선 판매: ${Number(previewCounts.wire || 0).toLocaleString()}행${files.wire ? "" : " (미첨부 → 0건 처리)"}`,
+        `실시간 재고: ${Number(previewCounts.stock || 0).toLocaleString()}행`
+      ].join("\\n");
+      $("publishStatus").textContent = `업로드 전 확인\\n${previewText}`;
+      if (!confirm(`파일 파싱이 완료되었습니다. 아래 행 수를 확인하고 대시보드에 반영할까요?\\n\\n${previewText}`)) {
+        throw new Error("관리자가 반영을 취소했습니다. 대시보드 데이터는 변경되지 않았습니다.");
       }
       $("publishStatus").textContent = "4/5 파싱된 데이터 집계 및 검증 중...";
       const done = await callApi({ action: "admin_process_daily", adminToken: getToken(), uploadIds });
