@@ -466,10 +466,7 @@ button{border:0;border-radius:11px;padding:11px 14px;font-weight:800;cursor:poin
         `유선 판매: ${Number(previewCounts.wire || 0).toLocaleString()}행${files.wire ? "" : " (미첨부 → 0건 처리)"}`,
         `실시간 재고: ${Number(previewCounts.stock || 0).toLocaleString()}행`
       ].join("\\n");
-      $("publishStatus").textContent = `업로드 전 확인\\n${previewText}`;
-      if (!confirm(`파일 파싱이 완료되었습니다. 아래 행 수를 확인하고 대시보드에 반영할까요?\\n\\n${previewText}`)) {
-        throw new Error("관리자가 반영을 취소했습니다. 대시보드 데이터는 변경되지 않았습니다.");
-      }
+      $("publishStatus").textContent = `파일 파싱 완료. 대시보드 반영 중...\\n${previewText}`;
       $("publishStatus").textContent = "4/5 파싱된 데이터 집계 및 검증 중...";
       const done = await callApi({ action: "admin_process_daily", adminToken: getToken(), uploadIds });
       Object.keys(uploadIds).forEach(k => delete uploadIds[k]);
